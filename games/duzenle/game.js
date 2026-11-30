@@ -139,7 +139,8 @@
     const save = Object.assign({ v: 1, sound: true, levels: {} }, api.store.get(KEY, {}));
     const persist = () => api.store.set(KEY, save);
     const rec = i => save.levels[LEVELS[i].id] || {};
-    const unlocked = i => i === 0 || !!rec(i - 1).done;
+    const unlocked = i => i === 0 || LEVELS[i].yb || !!rec(i - 1).done;
+    const numOf = (L, i) => (L.yb ? '🎄' : i + 1);
     const audio = makeAudio();
     const sfx = (name, a) => { if (save.sound) try { audio[name](a); } catch (e) { /* ses yok */ } };
 
@@ -174,6 +175,7 @@
     // ---------------- bölüm listesi
     function showMap() {
       stopPlay();
+      root.classList.remove('dz-ybl');
       const total = LEVELS.reduce((s, L, i) => s + (rec(i).stars || 0), 0);
       view.innerHTML = `
         <div class="dz-map">
@@ -181,12 +183,14 @@
             <div><h2 class="dz-display">Düzenle</h2><p>Dağınık eşyaları sürükle, her birini kendine uyan bölmeye yerleştir.</p></div>
             <div class="dz-total"><b>★</b> ${total} / ${LEVELS.length * 3}</div>
           </div>
+          ${LEVELS.some(L => L.yb) ? `<h3 class="dz-group dz-display">🎄 Yılbaşı bölümü <small>Hemen açık!</small></h3>` : ''}
           <div class="dz-levels">
-            ${LEVELS.map((L, i) => {
-              const r = rec(i), open = unlocked(i), D = drawersOf(L)[0], n = drawersOf(L).length;
-              return `<button class="dz-level${open ? '' : ' locked'}" data-go="${i}" ${open ? '' : 'disabled'} aria-label="${i + 1}. bölüm: ${L.name}${open ? '' : ', kilitli'}">
+            ${LEVELS.map((L, i) => i).sort((a, b) => (LEVELS[b].yb ? 1 : 0) - (LEVELS[a].yb ? 1 : 0)).map((i, k, arr) => {
+              const L = LEVELS[i], r = rec(i), open = unlocked(i), D = drawersOf(L)[0], n = drawersOf(L).length;
+              const split = !L.yb && k > 0 && LEVELS[arr[k - 1]].yb ? `</div><h3 class="dz-group dz-display">Tüm bölümler</h3><div class="dz-levels">` : '';
+              return `${split}<button class="dz-level${open ? '' : ' locked'}${L.yb ? ' yb' : ''}" data-go="${i}" ${open ? '' : 'disabled'} aria-label="${L.yb ? 'Yılbaşı' : i + 1 + '.'} bölüm: ${L.name}${open ? '' : ', kilitli'}">
                 <span class="dz-thumb"><svg viewBox="-20 -20 ${L.W + 40} ${L.H + 40}" aria-hidden="true">${finishedMarkup(D, !!r.done)}</svg>${open ? '' : '<span class="dz-lock">🔒</span>'}${n > 1 ? `<span class="dz-layers">${n} çekmece</span>` : ''}</span>
-                <span class="dz-level-num">${i + 1}</span>
+                <span class="dz-level-num">${numOf(L, i)}</span>
                 <span class="dz-level-name dz-display">${L.name}</span>
                 <span class="dz-level-sub">${open ? (r.done ? `<span class="dz-stars">${starsHTML(r.stars || 0)}</span>` : `${L.short} · ${allSlots(L).length} eşya`) : 'Önceki bölümü bitir'}</span>
               </button>`;
@@ -270,7 +274,7 @@
         <div class="dz-play">
           <div class="dz-top">
             <button class="dz-iconbtn" data-act="map" aria-label="Bölümler" title="Bölümler">☰</button>
-            <span class="dz-title dz-display">${i + 1}. ${L.name}</span>
+            <span class="dz-title dz-display">${L.yb ? '🎄' : i + 1 + '.'} ${L.name}</span>
             <div class="dz-prog" aria-label="İlerleme"><span class="dz-bar"><i></i></span><b class="dz-count">0/0</b></div>
             <span class="dz-time dz-hide-xs" title="Süre">⏱ <span>0:00</span></span>
             <button class="dz-iconbtn dz-hint" data-act="hint" aria-label="İpucu" title="İpucu">💡<small>${HINTS}</small></button>
@@ -284,6 +288,7 @@
           </div>
         </div>`;
       root.style.setProperty('--dz-table', L.table.a);
+      root.classList.toggle('dz-ybl', !!L.yb); // yılbaşı bölümü: süsler tema kapalıyken de görünür
       const svg = view.querySelector('.dz-scene');
       const stage = view.querySelector('.dz-stage');
       play = {
@@ -620,7 +625,7 @@
       persist();
       later(() => { sfx('win'); shine(play.drawers[play.cur]); for (let k = 0; k < 8; k++) later(() => { const { cx, cy } = play.lay; sparkle(cx + 40 + Math.random() * (L.W - 80), cy + 30 + Math.random() * (L.H - 60), 80 + Math.random() * 60); }, 300 + k * 70); }, 420);
       later(() => {
-        const next = i + 1 < LEVELS.length;
+        const next = i + 1 < LEVELS.length && !!LEVELS[i + 1].yb === !!L.yb;
         modal(`<div class="dz-win-stars">${[0, 1, 2].map(k => `<span class="${k < stars ? 'on' : ''}" style="animation-delay:${k * 0.15}s">★</span>`).join('')}</div>
           <h3 class="dz-display">Tertemiz! ✨</h3>
           <p>${L.name} düzenlendi.</p>

@@ -105,3 +105,11 @@
 .dz-tab-ico { font-size: 1rem; }
 @media (max-width: 480px) { .dz-tab-ico { display: none; } .dz-tab { padding: 6px 9px; font-size: .8rem; } }
 .dz-layers { position: absolute; right: 8px; bottom: 8px; background: rgba(67, 41, 63, .78); color: #fff; font-size: .7rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; }
+
+/* ---------- Yılbaşı bölümü ---------- */
+.dz-group { margin: 4px 0 12px; font-size: 1.25rem; color: #c9455a; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dz-group small { font-family: "Nunito", system-ui, sans-serif; font-size: .85rem; font-weight: 700; color: var(--dz-soft); }
+.dz-levels + .dz-group { margin-top: 22px; }
+.dz-level.yb { box-shadow: 0 0 0 3px #ec6a7d, 0 5px 0 #ecdbe8, 0 10px 22px rgba(120, 70, 110, .1); }
+.dz-level.yb .dz-level-num { background: #d94a5f; }
+.dz-root.dz-ybl .dz-yb { display: inline; }

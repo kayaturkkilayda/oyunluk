@@ -12,6 +12,8 @@
     { id: 'orta', name: 'Orta', clues: 33, target: 11 * 60, base: 2000, count: 12, info: 'Biraz düşünmek gerekir. Notlar işine yarar.' },
     { id: 'zor', name: 'Zor', clues: 28, target: 18 * 60, base: 3000, count: 12, info: 'Az rakam, çok mantık. Notları mutlaka kullan.' },
     { id: 'uzman', name: 'Uzman', clues: 24, target: 25 * 60, base: 4500, count: 12, info: 'En az rakamla en zorlu bulmacalar.' },
+    // yılbaşı özel: sona eklenir (diğer bulmacaların tohumları değişmesin) ama sekmelerde en başta gösterilir
+    { id: 'yilbasi', name: '🎄 Yılbaşı', clues: 34, target: 12 * 60, base: 2500, count: 10, yb: true, info: 'Yılbaşı özel: karlı, süslü arka planlı 10 bulmaca, hepsi baştan açık.' },
   ];
   const LEVELS = [];
   DIFFS.forEach((d, di) => { for (let n = 0; n < d.count; n++) LEVELS.push({ id: d.id + '-' + (n + 1), diff: d, di, n, seed: 7919 * (di + 1) + 104729 * (n + 1) }); });
@@ -143,7 +145,7 @@
     const save = Object.assign({ v: 1, sound: true, autoNotes: true, levels: {}, cur: null, tab: 'kolay' }, api.store.get(KEY, {}));
     const persist = () => api.store.set(KEY, save);
     const rec = L => save.levels[L.id] || {};
-    const unlocked = L => L.n === 0 || !!rec(LEVELS.find(x => x.di === L.di && x.n === L.n - 1)).cleared;
+    const unlocked = L => L.n === 0 || L.diff.yb || !!rec(LEVELS.find(x => x.di === L.di && x.n === L.n - 1)).cleared;
     const audio = makeAudio();
     const sfx = name => { if (save.sound) try { audio[name](); } catch (e) { /* ses kapalı */ } };
 
@@ -158,6 +160,7 @@
     // ---------------- bölüm listesi
     function showMap() {
       stopPlay();
+      root.classList.remove('sd-yb');
       const d = DIFFS.find(x => x.id === save.tab) || DIFFS[0];
       const totalStars = LEVELS.reduce((s, L) => s + (rec(L).stars || 0), 0);
       const cur = save.cur && LEVELS.find(L => L.id === save.cur.id);
@@ -169,7 +172,7 @@
           </div>
           ${cur ? `<div class="sd-resume"><span>Yarım kalan bulmaca: ${cur.diff.name} ${cur.n + 1} · ${fmt(save.cur.time || 0)}</span><button class="sd-btn" data-go="${cur.id}">▶ Devam et</button></div>` : ''}
           <div class="sd-tabs" role="group" aria-label="Zorluk">
-            ${DIFFS.map(x => { const done = LEVELS.filter(L => L.diff === x && rec(L).cleared).length; return `<button class="sd-tab" data-tab="${x.id}" aria-pressed="${x === d}">${x.name} <small>${done}/${x.count}</small></button>`; }).join('')}
+            ${[...DIFFS].sort((a, b) => (b.yb ? 1 : 0) - (a.yb ? 1 : 0)).map(x => { const done = LEVELS.filter(L => L.diff === x && rec(L).cleared).length; return `<button class="sd-tab" data-tab="${x.id}" aria-pressed="${x === d}">${x.name} <small>${done}/${x.count}</small></button>`; }).join('')}
           </div>
           <p class="sd-diff-info">${d.info} 3 yıldız için ${Math.round(d.target / 60)} dakikanın altında bitir.</p>
           <div class="sd-levels">
@@ -213,6 +216,7 @@
       if (!L || !unlocked(L)) return;
       stopPlay();
       const lv = buildLevel(L);
+      root.classList.toggle('sd-yb', !!L.diff.yb); // yılbaşı bölümü: karlı, süslü sahne
       const resume = !fresh && save.cur && save.cur.id === L.id ? save.cur : null;
       play = {
         L, lv,

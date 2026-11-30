@@ -62,3 +62,7 @@ Depo ayarlarında Settings → Pages → Branch: `main` / `(root)` seçin. Site 
 
 `css/yilbasi.css` + `js/yilbasi.js`. Üst menüdeki ❄️ **Yılbaşı** düğmesi temayı açar/kapatır (varsayılan açık, tercih cihazda saklanır). Açıkken `<html>` etiketinde `yilbasi` sınıfı olur: kar yağar, ışık zinciri ve kırmızı-yeşil renkler gelir.
 Tuval kullanan oyunlar sahneyi çizerken `Portal.xmas.on` ise `Portal.xmas.paint(ctx, W, H, seed)` çağırır (kar, girland); değişikliği `Portal.xmas.onChange(fn)` ile dinler. Yeni oyunlarda CSS için `.yilbasi .<oyun>-root { ... }` kullanın.
+
+### Yılbaşı bölümleri
+
+Bölüm kaydında `yb: true` olan bölümler baştan açıktır ve haritada en üstte "🎄 Yılbaşı" başlığı altında görünür (Ada Dedektifi: `winter` sahnesi, Farkı Bul: `ybsalon`/`ybmeydan`, Sudoku: `yilbasi` zorluğu, Düzenle: `games/duzenle/yilbasi.js`, art.js'e dokunmadan bölüm ekler).

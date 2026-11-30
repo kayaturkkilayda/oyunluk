@@ -125,3 +125,39 @@
 .sd-btn { padding: 11px 18px; border-radius: 99px; font-weight: 800; background: var(--sd-coral); color: #fff !important; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
 .sd-btn.alt { background: #eeeae0; color: var(--sd-ink) !important; }
 .sd-best { font-size: .82rem !important; font-weight: 800; color: var(--sd-sea) !important; }
+
+/* ---------- Yılbaşı bulmacaları (tema açık/kapalı fark etmez) ---------- */
+.sd-tab[data-tab="yilbasi"] { background: #d62f3a; }
+.sd-tab[data-tab="yilbasi"][aria-pressed="true"] { background: #fff; color: #b3242f !important; box-shadow: 0 0 0 3px #d62f3a; }
+.sd-level[data-go^="yilbasi"] { border-top: 4px solid #d62f3a; background: linear-gradient(#fff, var(--sd-paper)); }
+.sd-level[data-go^="yilbasi"] .sd-level-num::before { content: "🎄 "; font-size: .7em; }
+html .sd-root.sd-yb {
+  --sd-sel: #ffd66b; --sd-same: #ffe3e6; --sd-peer: #e8f0f7; --sd-blue: #17704a;
+  background:
+    radial-gradient(circle, rgba(255,255,255,.75) 1.4px, transparent 2px) 0 0 / 44px 44px,
+    radial-gradient(circle, rgba(255,255,255,.45) 1px, transparent 1.6px) 22px 22px / 44px 44px,
+    linear-gradient(#142450 0%, #2c4486 60%, #4a68ad 100%);
+}
+html .sd-root.sd-yb .sd-top { background: rgba(10, 20, 50, .55); }
+html .sd-root.sd-yb .sd-main::before, html .sd-root.sd-yb .sd-main::after { content: ""; position: absolute; pointer-events: none; z-index: 0; }
+/* altta kar ve çam ağaçları */
+html .sd-root.sd-yb .sd-main::after {
+  left: 0; right: 0; bottom: 0; height: 120px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120'%3E%3Cpath d='M30 110 L52 64 L42 66 L58 34 L49 36 L62 8 L75 36 L66 34 L82 66 L72 64 L94 110Z' fill='%231f6b3a'/%3E%3Cpath d='M58 34 L62 8 L66 34 L62 30Z M49 36 L55 30 L69 30 L75 36 L62 32Z' fill='%23fff'/%3E%3Ccircle cx='55' cy='72' r='4' fill='%23ff4d4d'/%3E%3Ccircle cx='70' cy='88' r='4' fill='%23ffd23f'/%3E%3Ccircle cx='62' cy='50' r='3.5' fill='%234da3ff'/%3E%3Cpath d='M118 112 L132 84 L126 85 L136 64 L146 85 L140 84 L154 112Z' fill='%23287a47'/%3E%3C/svg%3E") 0 100% / 160px 120px repeat-x,
+    radial-gradient(ellipse 60px 26px at 60px 120px, #f4f8ff 98%, transparent 100%) 0 100% / 120px 40px repeat-x;
+  opacity: .95;
+}
+/* tepede ışık zinciri */
+html .sd-root.sd-yb .sd-main::before {
+  left: 0; right: 0; top: 4px; height: 26px;
+  background:
+    radial-gradient(ellipse 5px 7px at 20px 16px, #ff4d4d 90%, transparent 100%) 0 0 / 120px 26px repeat-x,
+    radial-gradient(ellipse 5px 7px at 50px 18px, #ffd23f 90%, transparent 100%) 0 0 / 120px 26px repeat-x,
+    radial-gradient(ellipse 5px 7px at 80px 18px, #3ddc84 90%, transparent 100%) 0 0 / 120px 26px repeat-x,
+    radial-gradient(ellipse 5px 7px at 110px 16px, #4da3ff 90%, transparent 100%) 0 0 / 120px 26px repeat-x,
+    radial-gradient(ellipse 64px 10px at 60px 0, transparent 92%, #1f5e3a 94%, #1f5e3a 100%, transparent 102%) 0 0 / 120px 26px repeat-x;
+}
+html .sd-root.sd-yb .sd-main > * { position: relative; z-index: 1; }
+html .sd-root.sd-yb .sd-board { box-shadow: 0 0 0 4px #d62f3a, 0 0 0 8px #fff, 0 12px 28px rgba(0,0,0,.35); }
+.yilbasi .sd-root.sd-yb .sd-main::before { display: none; }

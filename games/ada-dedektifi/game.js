@@ -128,6 +128,19 @@
       targets: [['⚓', 4], ['🔭', 4], ['🗺️', 4], ['🕯️', 4], ['⛵', 4], ['🐦', 4], ['🦀', 5], ['🪑', 4], ['⏳', 4], ['🎩', 4], ['🛡️', 4]],
       pool: ['🗝️', '💎', '📜', '💰', '🦜', '🏺', '🔮', '🐚', '🐙', '🦑', '🐠', '🐟', '🛶', '🐢', '🐬', '🌴', '⚔️', '🏹', '🕊️', '🦢', '📦', '🧭'],
     },
+    // ---- yılbaşı özel bölümleri (baştan açık, haritada en üstte) ----
+    {
+      id: 'yb-koy', name: 'Karlı Yılbaşı Köyü', diff: 'Orta', W: 2200, H: 1467, paint: 'winter', seed: 1225, yb: true,
+      size: [30, 42], decoys: 300,
+      targets: [['🎁', 5], ['⛄', 4], ['🔔', 4], ['🧦', 4], ['🍪', 5], ['🕯️', 3], ['🦌', 3], ['⭐', 4], ['🎅', 3]],
+      pool: ['🎄', '🧣', '🧤', '🎀', '❄️', '🛷', '🍭', '🍬', '🥛', '☕', '🎶', '🧸', '🪵', '🔥', '🌟', '🍫', '🎿', '⛸️', '🐧', '🦉', '🧁', '🌰'],
+    },
+    {
+      id: 'yb-pazar', name: 'Yılbaşı Gecesi Pazarı', diff: 'Zor', W: 2600, H: 1733, paint: 'winter', seed: 1231, yb: true, night: true,
+      size: [26, 37], decoys: 460,
+      targets: [['🎄', 4], ['🦌', 4], ['🛷', 3], ['⛸️', 4], ['🧣', 4], ['🧤', 4], ['🍭', 5], ['🎀', 4], ['☕', 4], ['🌟', 4]],
+      pool: ['🎁', '⛄', '🔔', '🧦', '🍪', '🕯️', '⭐', '🎅', '🍬', '🥛', '🎶', '🧸', '🪵', '🔥', '🍫', '🎿', '🐧', '🦉', '🧁', '🍩', '🥨', '🌰', '🎻', '🎺', '🏮'],
+    },
   ];
   const PAR_PER_ITEM = { Kolay: 12, Orta: 14, Zor: 16, Uzman: 18 };
   const HINT_MAX = 3, HINT_RECHARGE = 45000, COMBO_WINDOW = 5000;
@@ -234,7 +247,85 @@
     c.fillStyle = 'rgba(255,255,220,.18)'; c.beginPath(); c.arc(x - r * .3, y - r * .3, r * .35, 0, 6.283); c.fill();
   }
 
+  function pine(c, x, y, h, snow) { // kuşbakışı/yan karışık sevimli çam
+    const w = h * 0.62;
+    c.fillStyle = 'rgba(40,60,90,.22)'; c.beginPath(); c.ellipse(x + h * 0.12, y + h * 0.05, w * 0.6, h * 0.14, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#6b4a2e'; c.fillRect(x - h * 0.06, y - h * 0.16, h * 0.12, h * 0.18);
+    [['#1f6b3a', 1, 0], ['#2a8048', 0.78, 0.26], ['#37965a', 0.56, 0.5]].forEach(([col, k, o]) => {
+      const by = y - h * 0.12 - o * h, tw = w * k;
+      c.fillStyle = col; c.beginPath(); c.moveTo(x - tw / 2, by); c.lineTo(x, by - h * 0.46); c.lineTo(x + tw / 2, by); c.closePath(); c.fill();
+      if (snow) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(x - tw * 0.18, by - h * 0.32); c.lineTo(x, by - h * 0.46); c.lineTo(x + tw * 0.18, by - h * 0.32); c.quadraticCurveTo(x, by - h * 0.28, x - tw * 0.18, by - h * 0.32); c.fill(); }
+    });
+  }
+
   const PAINTERS = {
+    winter(c, W, H, R, L) { // karlı yılbaşı köyü; L.night ise gece pazarı
+      const night = L && L.night;
+      c.fillStyle = night ? '#c9d6ec' : '#f2f6fc'; c.fillRect(0, 0, W, H);
+      speckle(c, W, H, R, 3400, night ? ['#b7c6e2', '#d6e0f2', '#aebedc'] : ['#e3ebf7', '#ffffff', '#d9e4f3'], 4);
+      // donmuş göl
+      const lx = W * 0.22, ly = H * 0.68;
+      c.fillStyle = '#9fb7d6'; c.beginPath(); c.ellipse(lx, ly, W * 0.17, H * 0.17, -0.2, 0, 6.283); c.fill();
+      const ig = c.createLinearGradient(lx - W * 0.15, ly - H * 0.15, lx + W * 0.15, ly + H * 0.15); ig.addColorStop(0, '#d9ecfb'); ig.addColorStop(1, '#a9cdee');
+      c.fillStyle = ig; c.beginPath(); c.ellipse(lx, ly, W * 0.155, H * 0.15, -0.2, 0, 6.283); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3;
+      for (let i = 0; i < 26; i++) { const a = R() * 6.283, r = R() * W * 0.11; c.beginPath(); c.arc(lx + Math.cos(a) * r, ly + Math.sin(a) * r * 0.9, between(R, 30, 90), a, a + between(R, .6, 1.6)); c.stroke(); }
+      // yollar
+      c.strokeStyle = night ? '#a8b4c8' : '#d8d2c8'; c.lineWidth = 70; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(0, H * 0.42); c.bezierCurveTo(W * 0.3, H * 0.36, W * 0.55, H * 0.52, W, H * 0.46); c.stroke();
+      c.beginPath(); c.moveTo(W * 0.56, 0); c.bezierCurveTo(W * 0.52, H * 0.3, W * 0.62, H * 0.7, W * 0.58, H); c.stroke();
+      // meydan ve büyük çam
+      const sx = W * 0.57, sy = H * 0.47;
+      c.fillStyle = night ? '#b3bfd3' : '#e6e1d8'; c.beginPath(); c.arc(sx, sy, 230, 0, 6.283); c.fill();
+      for (let i = 0; i < 30; i++) { c.strokeStyle = 'rgba(120,110,100,.18)'; c.lineWidth = 3; c.beginPath(); c.arc(sx, sy, 60 + i * 6, 0, 6.283); c.stroke(); }
+      const glow = (x, y, r, col) => { const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2); };
+      if (night) glow(sx, sy - 80, 420, 'rgba(255,214,120,.45)');
+      pine(c, sx, sy + 120, 360, true);
+      for (let i = 0; i < 46; i++) { const t = R(), yy = sy + 90 - t * 300, half = (1 - t) * 105 + 8; const xx = sx + between(R, -half, half); c.fillStyle = pick(R, ['#ff4d4d', '#ffd23f', '#4da3ff', '#ff7ad9', '#ffffff']); c.beginPath(); c.arc(xx, yy, 7, 0, 6.283); c.fill(); }
+      c.fillStyle = '#ffd23f'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 14 : 34; c.lineTo(sx + Math.cos(a) * r, sy - 240 + Math.sin(a) * r); } c.closePath(); c.fill();
+      // evler (karlı çatılar)
+      for (let i = 0; i < 14; i++) {
+        const x = between(R, 80, W - 300), y = between(R, 60, H - 260);
+        if (Math.hypot(x + 110 - sx, y + 80 - sy) < 380 || Math.hypot(x + 110 - lx, y + 80 - ly) < W * 0.2) continue;
+        const w = between(R, 180, 260), h = between(R, 130, 170), wall = pick(R, ['#c9554a', '#e7b46a', '#7aa4c9', '#9bc29a', '#d98aa0']);
+        c.fillStyle = 'rgba(40,60,100,.22)'; c.fillRect(x + 16, y + 18, w, h);
+        c.fillStyle = wall; c.fillRect(x, y + h * 0.55, w, h * 0.45);
+        c.fillStyle = '#fbfdff'; c.fillRect(x - 8, y, w + 16, h * 0.58);
+        c.fillStyle = 'rgba(160,185,220,.55)'; c.fillRect(x - 8, y + h * 0.29, w + 16, 4);
+        for (let k = 0; k < 4; k++) { c.fillStyle = '#fbfdff'; c.beginPath(); c.arc(x - 8 + (k + 0.5) * (w + 16) / 4, y + h * 0.58, (w + 16) / 8, 0, Math.PI); c.fill(); }
+        c.fillStyle = night ? '#ffd877' : '#ffe9a6'; c.fillRect(x + w * 0.18, y + h * 0.7, 26, 22); c.fillRect(x + w * 0.66, y + h * 0.7, 26, 22);
+        if (night) { glow(x + w * 0.18 + 13, y + h * 0.7 + 11, 60, 'rgba(255,210,110,.45)'); glow(x + w * 0.66 + 13, y + h * 0.7 + 11, 60, 'rgba(255,210,110,.45)'); }
+        c.fillStyle = '#8a8f99'; c.fillRect(x + w * 0.75, y + 10, 22, 30);
+      }
+      // pazar tezgâhları
+      for (let i = 0; i < 7; i++) {
+        const a = i / 7 * 6.283 + 0.3, x = sx + Math.cos(a) * 330 - 90, y = sy + Math.sin(a) * 300 - 40;
+        c.fillStyle = 'rgba(40,60,100,.22)'; c.fillRect(x + 10, y + 12, 180, 90);
+        c.fillStyle = '#8b5a33'; c.fillRect(x, y + 30, 180, 70);
+        for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? '#ffffff' : pick(R, ['#d62f3a', '#1f7a4d']); c.fillRect(x + k * 20, y, 20, 40); }
+        c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x - 4, y - 6, 188, 10);
+        if (night) glow(x + 90, y + 60, 150, 'rgba(255,200,110,.35)');
+      }
+      if (night) { // gece: sahneyi karart, pencereler ve ışıklar parlasın
+        c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(95,110,175,.5)'; c.fillRect(0, 0, W, H); c.restore();
+        c.save(); c.globalCompositeOperation = 'lighter'; glow(sx, sy - 80, 380, 'rgba(255,190,90,.35)'); c.restore();
+      }
+      // ışık zincirleri
+      for (let n = 0; n < (night ? 7 : 4); n++) {
+        const y0 = between(R, 80, H - 80), y1 = between(R, 80, H - 80), sag = between(R, 60, 140);
+        c.strokeStyle = 'rgba(30,50,40,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, y0); c.quadraticCurveTo(W / 2, (y0 + y1) / 2 + sag, W, y1); c.stroke();
+        for (let t = 0.02; t < 1; t += 0.03) {
+          const x = W * t, y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * ((y0 + y1) / 2 + sag) + t * t * y1, col = pick(R, ['255,77,77', '255,210,63', '77,163,255', '61,220,132']);
+          if (night) glow(x, y + 6, 24, `rgba(${col},.6)`); c.fillStyle = `rgb(${col})`; c.beginPath(); c.arc(x, y + 6, 6, 0, 6.283); c.fill();
+        }
+      }
+      // çam ağaçları, kardan adamlar, kızak izleri
+      for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * H; if (Math.hypot(x - sx, y - sy) < 300 || Math.hypot(x - lx, y - ly) < W * 0.17) continue; pine(c, x, y, between(R, 70, 130), true); }
+      c.strokeStyle = 'rgba(150,170,200,.5)'; c.lineWidth = 3;
+      for (let i = 0; i < 6; i++) { const x = R() * W, y = R() * H, a = R() * 6.283; for (const o of [-8, 8]) { c.beginPath(); c.moveTo(x + o, y); c.quadraticCurveTo(x + Math.cos(a) * 200 + o, y + Math.sin(a) * 120, x + Math.cos(a) * 400 + o, y + Math.sin(a) * 260); c.stroke(); } }
+      // kar taneleri
+      for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(R() * W, R() * H, between(R, 1.5, 4.5), 0, 6.283); c.fill(); }
+    },
     beach(c, W, H, R) {
       c.fillStyle = '#f3d9a4'; c.fillRect(0, 0, W, H);
       speckle(c, W, H, R, 2600, ['#e8c88b', '#f8e6bf', '#e2bf7e', '#fff1d0']);
@@ -600,11 +691,11 @@
   }
 
   function paintScene(c, L) {
-    PAINTERS[L.paint](c, L.W, L.H, rng(L.seed));
+    PAINTERS[L.paint](c, L.W, L.H, rng(L.seed), L);
     if (L.tint) {
       c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = L.tint; c.fillRect(0, 0, L.W, L.H); c.restore();
     }
-    if (xmasOn()) Portal.xmas.paint(c, L.W, L.H, L.seed); // yılbaşı: kar ve süsler (eşyaların altında kalır)
+    if (xmasOn() && !L.yb) Portal.xmas.paint(c, L.W, L.H, L.seed); // yılbaşı: kar ve süsler (eşyaların altında kalır)
   }
 
   function drawThumb(L, canvas) {
@@ -644,7 +735,7 @@
     const persist = () => api.store.set(KEY, save);
     const lvlSave = L => (save.levels[L.id] = save.levels[L.id] || { found: [], time: 0, score: 0, hintsUsed: 0, misses: 0, done: false, stars: 0 });
     const cleared = L => { const s = save.levels[L.id] || {}; return !!(s.cleared || s.done); };
-    const unlocked = i => i === 0 || cleared(LEVELS[i - 1]);
+    const unlocked = i => i === 0 || LEVELS[i].yb || cleared(LEVELS[i - 1]);
     const audio = makeAudio();
     const sfx = (name, arg) => { if (save.sound) try { audio[name](arg); } catch (e) { /* ses kapalı */ } };
 
@@ -669,14 +760,16 @@
             <div><h2 class="ad-display">Ada Dedektifi</h2><p>Adayı keşfet, kalabalık sahnelerde saklanan eşyaları bul.</p></div>
             <div class="ad-total"><span>${foundAll} / ${totalAll} eşya</span><span class="ad-bar"><i style="width:${(foundAll / totalAll * 100).toFixed(1)}%"></i></span></div>
           </div>
+          ${LEVELS.some(L => L.yb) ? `<h3 class="ad-group ad-display">🎄 Yılbaşı bölümleri <small>Hepsi açık, kar yağıyor!</small></h3>` : ''}
           <div class="ad-levels">
-            ${LEVELS.map((L, i) => {
+            ${LEVELS.map((L, i) => ({ L, i })).sort((a, b) => (b.L.yb ? 1 : 0) - (a.L.yb ? 1 : 0)).map(({ L, i }, n, arr) => {
               const s = save.levels[L.id] || {}, tot = buildLayout(L).total, f = (s.found || []).length, open = unlocked(i);
               const stars = s.stars || 0;
-              return `<button class="ad-level" data-i="${i}" ${open ? '' : 'disabled'} aria-label="${L.name}${open ? '' : ' (kilitli)'}">
+              const split = !L.yb && n > 0 && arr[n - 1].L.yb ? `</div><h3 class="ad-group ad-display">🏝️ Ada bölümleri</h3><div class="ad-levels">` : '';
+              return `${split}<button class="ad-level${L.yb ? ' yb' : ''}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="${L.name}${open ? '' : ' (kilitli)'}">
                 <span class="ad-thumb"><canvas width="330" height="220"></canvas>${open ? '' : '<span class="ad-lock">🔒</span>'}</span>
                 <span class="ad-level-body">
-                  <span class="ad-level-title ad-display">${i + 1}. ${L.name}</span>
+                  <span class="ad-level-title ad-display">${L.yb ? '🎄' : (i + 1) + '.'} ${L.name}</span>
                   <span class="ad-level-meta"><span class="ad-diff ${L.diff.toLowerCase()}">${L.diff}</span><span>${open ? `${f} / ${tot}` : 'Önceki bölümü bitir'}</span></span>
                   <span class="ad-mini-bar"><i style="width:${(f / tot * 100).toFixed(1)}%"></i></span>
                   <span class="ad-level-meta"><span class="ad-stars">${'<b>★</b>'.repeat(stars)}${'★'.repeat(3 - stars)}</span><span>${s.done ? 'Tamamlandı · tekrar oyna' : (f ? 'Devam et' : (s.cleared ? 'Tekrar oyna' : (open ? 'Başla' : '')))}</span></span>
@@ -903,7 +996,7 @@
         st.stars = Math.max(st.stars || 0, stars);
         st.best = { time: Math.min((st.best || {}).time || Infinity, st.time), score: Math.max((st.best || {}).score || 0, st.score) };
         persist(); updHud(); sfx('done');
-        const idx = LEVELS.indexOf(L), next = LEVELS[idx + 1];
+        const idx = LEVELS.indexOf(L), next = LEVELS[idx + 1] && !!LEVELS[idx + 1].yb === !!L.yb ? LEVELS[idx + 1] : null;
         P.modal = true;
         const m = document.createElement('div'); m.className = 'ad-modal';
         m.innerHTML = `<div class="ad-card" role="dialog" aria-label="Bölüm tamamlandı">
