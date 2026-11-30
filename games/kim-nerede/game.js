@@ -14,6 +14,31 @@
   const fmt = s => { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const starsHTML = n => '<b>★</b>'.repeat(n) + '★'.repeat(3 - n);
 
+  // ---------------------------------------------------------------- eğitim bölümü (adım adım)
+  const TUT = {
+    id: 'egitim', title: 'Nasıl oynanır?', diff: 'Eğitim', target: 99 * 60, tut: true,
+    story: 'Küçük bir evde Bay Gölge yere yığıldı. Evde iki kişi daha vardı. Bu kısa eğitimde kişileri kat planına nasıl yerleştireceğini adım adım göreceksin.',
+    rooms: { S: ['Salon', 'salonda', '#ffe6c7'], M: ['Mutfak', 'mutfakta', '#d8f0dc'] },
+    grid: ['SSM', 'SMM', 'SMM'],
+    objs: ['c..', '..T', '.B.'],
+    people: [
+      { name: 'Ayşe', emoji: '👩‍🦰', gen: "Ayşe'nin" },
+      { name: 'Can', emoji: '🧑‍🍳', gen: "Can'ın" },
+      { name: 'Bay Gölge', emoji: '🕴️', gen: "Bay Gölge'nin" },
+    ],
+    sol: [[0, 0], [1, 1], [2, 2]],
+    clues: [['on', 0, 'c'], ['col', 2, 2]],
+    steps: [
+      { t: 'Hoş geldin dedektif! Bu bir <b>kat planı</b>. Renkli bölgeler odalardır, kalın çizgiler duvar. Görevin herkesi doğru kareye koymak.', next: 1 },
+      { t: 'İki temel kural var: <b>her satırda ve her sütunda tam bir kişi</b> bulunur. Ve kimse masa ya da bitki gibi eşyaların <b>üstünde duramaz</b> (çizgili kareler). Sandalyeye, koltuğa, yatağa oturulabilir.', next: 1 },
+      { t: '1. ifade: <i>Ayşe bir sandalyede oturuyordu.</i> Planda tek bir sandalye var. Üstten <b>Ayşe</b>’yi seç, sonra parlayan sandalyeye dokun.', target: 0, want: p => p[0] === 0 },
+      { t: 'Harika! Ayşe’nin satırı ve sütunu hafif gri oldu: oralara artık kimse giremez. Bu kural bulmacanın en büyük yardımcısı.', next: 1 },
+      { t: '2. ifade: <i>Bay Gölge en sağdaki sütundaydı.</i> Sağ sütunda üst kare Ayşe’nin satırında, ortadaki karede masa var. Geriye tek kare kalıyor. <b>Bay Gölge</b>’yi oraya koy.', target: 8, want: p => p[2] === 8 },
+      { t: 'Can hakkında hiçbir ifade yok ama gerek de yok! Boş kalan tek satır ve tek sütunun kesiştiği yere <b>Can</b>’ı koy.', target: 4, want: p => p[1] === 4 },
+      { t: 'Herkes yerinde. Son kural: <b>katil, kurbanla aynı odada bulunan tek kişidir.</b> Bay Gölge mutfakta, yanında kim var? <b>Suçla!</b> düğmesine basıp katili seç.', win: 1 },
+    ],
+  };
+
   // ---------------------------------------------------------------- kapak
   function drawCover(canvas) {
     const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
@@ -66,7 +91,7 @@
   // ---------------------------------------------------------------- oyun
   function mount(host, api) {
     const KEY = api.gameStoreKey;
-    const save = Object.assign({ v: 1, sound: true, levels: {}, prog: {} }, api.store.get(KEY, {}));
+    const save = Object.assign({ v: 1, sound: true, levels: {}, prog: {}, tutSeen: false }, api.store.get(KEY, {}));
     const persist = () => api.store.set(KEY, save);
     const rec = L => save.levels[L.id] || {};
     const normal = LEVELS.filter(L => !L.yb);
@@ -104,10 +129,12 @@
             <div><h2 class="kn-display">Kim Nerede?</h2><p>Herkesi kat planına yerleştir. Her satırda ve sütunda bir kişi olur. Kurbanla aynı odada yalnız kalan kişi katildir.</p></div>
             <div class="kn-total"><b>★</b> ${total} / ${LEVELS.length * 3}</div>
           </div>
+          <button class="kn-tutcard" data-act="tut"><span class="kn-tutico">🎓</span><span><b class="kn-display">Nasıl oynanır?</b><small>2 dakikalık adım adım eğitim bölümü${save.tutSeen ? ' · tamamlandı ✓' : ''}</small></span><span class="kn-tutgo">▶</span></button>
           ${html}
           <div class="kn-map-foot"><button class="kn-link" data-act="reset">İlerlemeyi sıfırla</button></div>
         </div>`;
       root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => startLevel(LEVELS.find(L => L.id === b.dataset.go))));
+      root.querySelector('[data-act="tut"]').addEventListener('click', () => startLevel(TUT));
       root.querySelector('[data-act="reset"]').addEventListener('click', () => modal(`<h3 class="kn-display">Sıfırlansın mı?</h3><p>Tüm yıldızlar, süreler ve yarım kalan yerleşimler silinir.</p>
         <div class="kn-actions"><button class="kn-btn alt" data-m="no">Vazgeç</button><button class="kn-btn" data-m="yes">Sıfırla</button></div>`,
         { yes() { save.levels = {}; save.prog = {}; persist(); showMap(); }, no: closeModal }));
@@ -130,24 +157,24 @@
 
     // ---------------- oyun ekranı
     function startLevel(L) {
-      if (!L || !unlocked(L)) return;
+      if (!L || (!L.tut && !unlocked(L))) return;
       stopPlay();
       root.classList.toggle('kn-yb', !!L.yb);
-      const p0 = save.prog[L.id] || {};
+      const p0 = L.tut ? {} : save.prog[L.id] || {};
       const n = L.grid.length;
       play = {
         L, n,
         pos: p0.pos ? p0.pos.slice() : new Array(n).fill(null), // kişi -> hücre no
         marks: new Set(p0.marks || []), struck: p0.struck || [],
         wrong: p0.wrong || 0, checks: p0.checks || 0, time: p0.time || 0,
-        sel: null, undo: [], last: performance.now(), timer: 0, over: false,
+        sel: null, undo: [], last: performance.now(), timer: 0, over: false, step: L.tut ? 0 : -1,
       };
       buildPlay();
       play.timer = setInterval(tick, 500);
     }
     function stopPlay() { if (play) { clearInterval(play.timer); saveProg(); } play = null; }
     function saveProg() {
-      if (!play || play.over) return;
+      if (!play || play.over || play.L.tut) return;
       const p = play; save.prog[p.L.id] = { pos: p.pos, marks: [...p.marks], struck: p.struck, wrong: p.wrong, checks: p.checks, time: Math.floor(p.time) }; persist();
     }
     function tick() {
@@ -188,6 +215,7 @@
             </div>
           </div>
           <div class="kn-body">
+            ${L.tut ? '<div class="kn-tut" data-tut></div>' : ''}
             <div class="kn-boardcol">
               <div class="kn-tray" role="group" aria-label="Kişiler">
                 ${L.people.map((pp, i) => `<button class="kn-chip${i === V ? ' victim' : ''}" data-p="${i}" aria-pressed="false"><span class="kn-chip-emo">${pp.emoji}</span><span class="kn-chip-name">${esc(pp.name)}${i === V ? ' <small>kurban</small>' : ''}</span></button>`).join('')}
@@ -197,11 +225,11 @@
               <div class="kn-legend">${usedObjs.map(o => `<span class="kn-leg"><span class="kn-legsw o-${o}${OBJ[o].stand ? '' : ' block'}">${OBJ[o].emoji}</span>${esc(OBJ[o].name)}${OBJ[o].stand ? '' : ' <small>(üstünde durulmaz)</small>'}</span>`).join('')}</div>
             </div>
             <div class="kn-side">
-              <section class="kn-paper">
+              <section class="kn-paper kn-story">
                 <h3 class="kn-display">Olay</h3>
                 <p>${esc(L.story)}</p>
               </section>
-              <section class="kn-paper">
+              <section class="kn-paper kn-cluebox">
                 <h3 class="kn-display">İfadeler <small>dokununca üstü çizilir</small></h3>
                 <ol class="kn-clues">${L.clues.map((cl, i) => `<li data-clue="${i}" class="${play.struck.includes(i) ? 'done' : ''}">${esc(D.text(L, cl))}</li>`).join('')}</ol>
                 <p class="kn-rule">⚖️ Katil, kurbanla aynı odada bulunan tek kişidir. “Yanında” sağı, solu, üstü ya da altı demektir, çapraz sayılmaz.</p>
@@ -212,6 +240,7 @@
           </div>
         </div>`;
       render();
+      if (L.tut) renderTut();
       root.querySelector('[data-act="back"]').addEventListener('click', showMap);
       root.querySelector('[data-act="undo"]').addEventListener('click', undo);
       root.querySelector('[data-act="check"]').addEventListener('click', confirmCheck);
@@ -247,7 +276,23 @@
         if (p.marks.has(i)) p.marks.delete(i); else p.marks.add(i);
         sfx('mark');
       }
-      render(); saveProg();
+      render(); saveProg(); tutCheck();
+    }
+    // ---------------- eğitim
+    function renderTut() {
+      const p = play, st = p.L.steps[p.step], box = root.querySelector('[data-tut]');
+      if (!st || !box) return;
+      box.innerHTML = `<span class="kn-tutnum">${p.step + 1}/${p.L.steps.length}</span><p>${st.t}</p>
+        <div class="kn-tutbtns"><button class="kn-link dark" data-tutskip>Eğitimi atla</button>${st.next ? '<button class="kn-btn small" data-tutnext>İleri →</button>' : ''}</div>`;
+      box.querySelector('[data-tutskip]').addEventListener('click', () => { save.tutSeen = true; persist(); showMap(); });
+      const nx = box.querySelector('[data-tutnext]'); if (nx) nx.addEventListener('click', () => { p.step++; renderTut(); });
+      root.querySelectorAll('.kn-cell.tut-target').forEach(el => el.classList.remove('tut-target'));
+      if (st.target != null) { const el = root.querySelector(`.kn-cell[data-i="${st.target}"]`); if (el) { el.classList.add('tut-target'); setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); } }
+    }
+    function tutCheck() {
+      const p = play; if (!p || !p.L.tut) return;
+      const st = p.L.steps[p.step];
+      if (st && st.want && st.want(p.pos)) { p.step++; renderTut(); }
     }
     function undo() { const p = play; if (!p || !p.undo.length) return; const u = p.undo.pop(); p.pos = u.pos; p.marks = new Set(u.marks); render(); saveProg(); }
 
@@ -313,6 +358,14 @@
 
     function win() {
       const p = play, { L, n } = p; p.over = true; clearInterval(p.timer);
+      if (L.tut) {
+        save.tutSeen = true; persist(); sfx('done');
+        modal(`<h3 class="kn-display">Eğitim tamam! 🎓</h3><p>Katil Can’dı: Bay Gölge ile mutfakta yalnız kalan tek kişi oydu. Gerçek bölümlerde plan büyür ve ifadeler çoğalır. Şunları unutma:</p>
+          <ul class="kn-tips"><li>Önce kesin ifadelerle başla (bir odadaydı, bir sandalyede oturuyordu).</li><li>Birini yerleştirince satırı ve sütunu başkasına kapanır.</li><li>Kişi seçili değilken boş kareye dokunup ✗ koyarak olmayan yerleri işaretle.</li><li>“Yanında” sağı, solu, üstü ya da altı demek; çapraz sayılmaz.</li></ul>
+          <div class="kn-actions"><button class="kn-btn" data-m="go">İlk bölüme başla →</button></div>`,
+        { go() { startLevel(normal[0]); } });
+        return;
+      }
       const stars = 1 + (p.wrong === 0 ? 1 : 0) + (p.checks === 0 && p.time <= L.target ? 1 : 0);
       const r = rec(L), t = Math.floor(p.time);
       save.levels[L.id] = { cleared: true, stars: Math.max(r.stars || 0, stars), bestTime: r.bestTime ? Math.min(r.bestTime, t) : t };
@@ -336,7 +389,7 @@
       if (/^[1-9]$/.test(e.key) && +e.key <= play.n && !root.querySelector('.kn-modal')) { const i = +e.key - 1; play.sel = play.sel === i ? null : i; render(); }
       if (e.key === 'Escape' && play.sel != null) { play.sel = null; render(); }
     });
-    showMap();
+    if (!save.tutSeen && !Object.keys(save.levels).length) startLevel(TUT); else showMap();
     return { destroy() { stopPlay(); cleanups.forEach(f => f()); root.remove(); } };
   }
 

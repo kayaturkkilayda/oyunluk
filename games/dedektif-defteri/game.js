@@ -14,6 +14,43 @@
   const starsHTML = n => '<b>★</b>'.repeat(n) + '★'.repeat(3 - n);
   const CAT_ICON = { s: '🕵️', w: '🔪', l: '📍', m: '💭' };
 
+  // ---------------------------------------------------------------- eğitim vakası (adım adım)
+  const TUT = {
+    id: 'egitim', title: 'Nasıl oynanır?', diff: 'Eğitim', target: 99 * 60, tut: true,
+    victim: 'Bay Kukla', victimEmoji: '🎭',
+    story: 'Kukla tiyatrosunun sahibi Bay Kukla perde arasında yere yığıldı. Üç şüpheli ve üç olası silah var. Bu kısa eğitimde tabloyu nasıl dolduracağını adım adım göreceksin.',
+    cats: [
+      { id: 's', name: 'Şüpheli', items: [
+        { id: 'ali', name: 'Ali', emoji: '🧑‍🎨', info: 'Dekorcu' },
+        { id: 'bora', name: 'Bora', emoji: '🤹', info: 'Hokkabaz' },
+        { id: 'cem', name: 'Cem', emoji: '🧙', info: 'Sihirbaz' },
+      ] },
+      { id: 'w', name: 'Silah', items: [
+        { id: 'makas', name: 'Makas', emoji: '✂️', info: 'Metal' },
+        { id: 'ip', name: 'İp', emoji: '🪢', info: 'Kumaş' },
+        { id: 'zehir', name: 'Zehirli çay', emoji: '🫖', info: 'Hafif' },
+      ] },
+    ],
+    clues: [
+      { t: 'Ali makasa hiç dokunmadı.', f: X => X.g('ali', 'w') !== 'makas' },
+      { t: 'Ali ipi eline almadı.', f: X => X.g('ali', 'w') !== 'ip' },
+      { t: 'Bora makası taşıyordu.', f: X => X.g('bora', 'w') === 'makas' },
+    ],
+    crime: { t: 'Bay Kukla zehirlenmişti: silah zehirli çaydı.', id: 'zehir' },
+    sol: { w: ['zehir', 'makas', 'ip'] },
+    steps: [
+      { t: 'Hoş geldin dedektif! Her şüphelinin elinde <b>tam bir</b> silah var ve her silah tek kişide. İpuçlarından kimin neyi taşıdığını bulacaksın.', tab: 'dosya', next: 1 },
+      { t: '<b>Defter</b> bir mantık tablosu: satırlar şüpheliler, sütunlar silahlar. Bir kareye <b>bir kez</b> dokunursan ✗ (olamaz), <b>iki kez</b> dokunursan ✓ (kesin) olur.', tab: 'defter', next: 1 },
+      { t: '1. ipucu: <i>Ali makasa hiç dokunmadı.</i> Ali satırında makas sütunundaki parlayan kareye <b>bir kez</b> dokun ve ✗ koy.', tab: 'defter', target: ['ali', 'makas'], want: m => m['ali|makas'] === 1 },
+      { t: '2. ipucu: <i>Ali ipi eline almadı.</i> Ali–İp karesine de ✗ koy.', tab: 'defter', target: ['ali', 'ip'], want: m => m['ali|ip'] === 1 },
+      { t: 'Ali için geriye tek silah kaldı: zehirli çay! Ali–Zehirli çay karesine <b>iki kez</b> dokunup ✓ koy.', tab: 'defter', target: ['ali', 'zehir'], want: m => m['ali|zehir'] === 2 },
+      { t: 'Gördün mü? ✓ koyunca aynı satır ve sütundaki diğer kareler kendiliğinden ✗ oldu. Çünkü Ali’nin başka silahı, çayın da başka sahibi olamaz.', tab: 'defter', next: 1 },
+      { t: '3. ipucu: <i>Bora makası taşıyordu.</i> Bora–Makas karesine ✓ koy (iki kez dokun).', tab: 'defter', target: ['bora', 'makas'], want: m => m['bora|makas'] === 2 },
+      { t: 'Geriye tek boş kare kaldı: Cem–İp. Oraya da ✓ koy. İpucu olmadan, sadece eleme ile buldun!', tab: 'defter', target: ['cem', 'ip'], want: m => m['cem|ip'] === 2 },
+      { t: 'Kırmızı kanıt satırı silahın <b>zehirli çay</b> olduğunu söylüyor. Tabloya göre çay kimdeydi? Suçlama bölümünde katili ve silahı seçip <b>Suçla!</b> düğmesine bas.', tab: 'suc', win: 1 },
+    ],
+  };
+
   // tablo düzeni: sütunlar = kategoriler[1..], satırlar = şüpheliler, sonra kalan kategoriler tersten
   function layout(C) {
     const k = C.cats.length;
@@ -76,7 +113,7 @@
   // ---------------------------------------------------------------- oyun
   function mount(host, api) {
     const KEY = api.gameStoreKey;
-    const save = Object.assign({ v: 1, sound: true, auto: true, levels: {}, prog: {} }, api.store.get(KEY, {}));
+    const save = Object.assign({ v: 1, sound: true, auto: true, levels: {}, prog: {}, tutSeen: false }, api.store.get(KEY, {}));
     const persist = () => api.store.set(KEY, save);
     const rec = C => save.levels[C.id] || {};
     const normal = CASES.filter(C => !C.yb);
@@ -114,10 +151,12 @@
             <div><h2 class="dd-display">Dedektif Defteri</h2><p>İpuçlarını oku, tabloya ✗ ve ✓ koy, katili; silahı ve yeriyle birlikte bul.</p></div>
             <div class="dd-total"><b>★</b> ${total} / ${CASES.length * 3}</div>
           </div>
+          <button class="dd-tutcard" data-act="tut"><span class="dd-tutico">🎓</span><span><b class="dd-display">Nasıl oynanır?</b><small>2 dakikalık adım adım eğitim vakası${save.tutSeen ? ' · tamamlandı ✓' : ''}</small></span><span class="dd-tutgo">▶</span></button>
           ${html}
           <div class="dd-map-foot"><button class="dd-link" data-act="reset">İlerlemeyi sıfırla</button></div>
         </div>`;
       root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => startCase(CASES.find(C => C.id === b.dataset.go))));
+      root.querySelector('[data-act="tut"]').addEventListener('click', () => startCase(TUT));
       root.querySelector('[data-act="reset"]').addEventListener('click', () => modal(`<h3 class="dd-display">Sıfırlansın mı?</h3><p>Tüm yıldızlar, süreler ve defterdeki notlar silinir.</p>
         <div class="dd-actions"><button class="dd-btn alt" data-m="no">Vazgeç</button><button class="dd-btn" data-m="yes">Sıfırla</button></div>`,
         { yes() { save.levels = {}; save.prog = {}; persist(); showMap(); }, no: closeModal }));
@@ -141,22 +180,23 @@
 
     // ---------------- oyun ekranı
     function startCase(C) {
-      if (!C || !unlocked(C)) return;
+      if (!C || (!C.tut && !unlocked(C))) return;
       stopPlay();
       root.classList.toggle('dd-yb', !!C.yb);
-      const p0 = save.prog[C.id] || {};
+      const p0 = C.tut ? {} : save.prog[C.id] || {};
       play = {
         C, lay: layout(C),
         marks: Object.assign({}, p0.marks || {}), struck: p0.struck || [],
         wrong: p0.wrong || 0, checks: p0.checks || 0, time: p0.time || 0,
         pick: {}, undo: [], last: performance.now(), timer: 0, over: false,
+        step: C.tut ? 0 : -1, tab: C.tut ? 'dosya' : (p0.marks && Object.keys(p0.marks).length ? 'defter' : 'dosya'),
       };
       buildPlay();
       play.timer = setInterval(tick, 500);
     }
     function stopPlay() { if (play) { clearInterval(play.timer); saveProg(); } play = null; }
     function saveProg() {
-      if (!play || play.over) return;
+      if (!play || play.over || play.C.tut) return;
       const p = play; save.prog[p.C.id] = { marks: p.marks, struck: p.struck, wrong: p.wrong, checks: p.checks, time: Math.floor(p.time) }; persist();
     }
     function tick() {
@@ -183,29 +223,35 @@
               <button class="dd-iconbtn" data-act="sound" aria-label="Ses">${save.sound ? '🔊' : '🔇'}</button>
             </div>
           </div>
-          <div class="dd-body">
+          <div class="dd-tabs" role="tablist">
+            <button class="dd-tab" data-tab="dosya">📁 Dosya</button>
+            <button class="dd-tab" data-tab="defter">📓 İpucu ve defter</button>
+            <button class="dd-tab" data-tab="suc">⚖️ Suçla</button>
+          </div>
+          <div class="dd-body" data-show="${play.tab}">
+            ${C.tut ? '<div class="dd-tut" data-tut></div>' : ''}
             <div class="dd-col dd-left">
-              <section class="dd-paper dd-story">
+              <section class="dd-paper dd-story" data-sec="dosya">
                 <h3 class="dd-display">Vaka dosyası</h3>
                 <p>${esc(C.story)}</p>
               </section>
-              <section class="dd-paper">
+              <section class="dd-paper" data-sec="defter">
                 <h3 class="dd-display">İpuçları <small>dokununca üstü çizilir</small></h3>
                 <ol class="dd-clues">${C.clues.map((cl, i) => `<li data-clue="${i}" class="${play.struck.includes(i) ? 'done' : ''}">${esc(cl.t)}</li>`).join('')}</ol>
                 <p class="dd-crime">🩸 ${esc(C.crime.t)}</p>
               </section>
-              <section class="dd-paper dd-cast">
+              <section class="dd-paper dd-cast" data-sec="dosya defter">
                 ${C.cats.map(k => `<div class="dd-catblock"><h4>${CAT_ICON[k.id] || ''} ${esc(k.name)}</h4><div class="dd-items">${k.items.map(it => itemCard(it, k)).join('')}</div></div>`).join('')}
               </section>
             </div>
             <div class="dd-col dd-right">
-              <section class="dd-paper dd-gridwrap">
+              <section class="dd-paper dd-gridwrap" data-sec="defter">
                 <div class="dd-gridhead"><h3 class="dd-display">Defter</h3>
                   <label class="dd-toggle"><input type="checkbox" data-act="auto" ${save.auto ? 'checked' : ''}> ✓ koyunca satırı ✗ ile doldur</label></div>
                 <div class="dd-gridscroll">${gridHTML()}</div>
                 <p class="dd-hint">Bir kareye bir kez dokun: ✗ (olamaz). İki kez: ✓ (kesin). Üçüncüde silinir.</p>
               </section>
-              <section class="dd-paper dd-accuse">
+              <section class="dd-paper dd-accuse" data-sec="suc">
                 <h3 class="dd-display">Suçlama</h3>
                 ${C.cats.map(k => `<div class="dd-pickrow"><span class="dd-picklab">${esc(k.id === 's' ? 'Katil' : k.name)}</span><div class="dd-picks" data-pk="${k.id}">${k.items.map(it => `<button class="dd-pick" data-pick="${k.id}:${it.id}" title="${esc(it.name)}" aria-pressed="false"><span>${it.emoji}</span><small>${esc(it.name)}</small></button>`).join('')}</div></div>`).join('')}
                 <button class="dd-btn dd-accbtn" data-act="accuse" disabled>⚖️ Suçla!</button>
@@ -215,6 +261,8 @@
           </div>
         </div>`;
       renderMarks();
+      setTab(play.tab);
+      root.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
       root.querySelector('[data-act="back"]').addEventListener('click', showMap);
       root.querySelector('[data-act="undo"]').addEventListener('click', undo);
       root.querySelector('[data-act="check"]').addEventListener('click', confirmCheck);
@@ -232,15 +280,40 @@
         root.querySelectorAll(`[data-pk="${k}"] .dd-pick`).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.pick === k + ':' + play.pick[k])));
         root.querySelector('[data-act="accuse"]').disabled = !C.cats.every(c => play.pick[c.id]);
       }));
+      if (C.tut) renderTut();
       root.querySelector('.dd-grid').addEventListener('click', e => {
         const td = e.target.closest('[data-a]'); if (!td) return;
         cycle(td.dataset.a, td.dataset.b);
       });
     }
 
+    function setTab(t) {
+      play.tab = t;
+      const body = root.querySelector('.dd-body'); body.dataset.show = t;
+      root.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    }
+    // ---------------- eğitim
+    function renderTut() {
+      const p = play, st = p.C.steps[p.step], box = root.querySelector('[data-tut]');
+      if (!st || !box) return;
+      box.innerHTML = `<span class="dd-tutnum">${p.step + 1}/${p.C.steps.length}</span><p>${st.t}</p>
+        <div class="dd-tutbtns"><button class="dd-link dark" data-tutskip>Eğitimi atla</button>${st.next ? '<button class="dd-btn small" data-tutnext>İleri →</button>' : ''}</div>`;
+      box.querySelector('[data-tutskip]').addEventListener('click', () => { save.tutSeen = true; persist(); showMap(); });
+      const nx = box.querySelector('[data-tutnext]'); if (nx) nx.addEventListener('click', () => { p.step++; renderTut(); });
+      if (st.tab) setTab(st.tab);
+      root.querySelectorAll('.dd-cell.tut-target').forEach(td => td.classList.remove('tut-target'));
+      if (st.target) { const td = root.querySelector(`[data-a="${st.target[0]}"][data-b="${st.target[1]}"]`); if (td) { td.classList.add('tut-target'); setTimeout(() => td.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50); } }
+    }
+    function tutCheck() {
+      const p = play; if (!p || !p.C.tut) return;
+      const st = p.C.steps[p.step];
+      if (st && st.want && st.want(p.marks)) { p.step++; renderTut(); }
+    }
+
     function gridHTML() {
       const { lay } = play;
-      let h = '<table class="dd-grid"><thead><tr><th class="dd-corner"></th>';
+      let h = `<table class="dd-grid${play.C.cats.length > 3 ? ' g4' : ''}">`;
+      h += '<thead><tr><th class="dd-corner"></th>';
       lay.cols.forEach((k, ci) => k.items.forEach((it, ii) => { h += `<th class="dd-ch${ii === 0 && ci ? ' sep' : ''}" title="${esc(it.name)}"><span>${it.emoji}</span></th>`; }));
       h += '</tr></thead><tbody>';
       lay.rows.forEach((rk, ri) => rk.items.forEach((rit, rii) => {
@@ -279,7 +352,7 @@
       if (v) p.marks[k] = v; else delete p.marks[k];
       if (v === 2 && save.auto) blockPeers(a, b).forEach(([x, y]) => { if (!p.marks[key(x, y)]) p.marks[key(x, y)] = 1; });
       sfx(v === 2 ? 'ok' : 'x');
-      renderMarks(); saveProg();
+      renderMarks(); saveProg(); tutCheck(); if (p.C.tut) renderTut();
     }
     function undo() { const p = play; if (!p || !p.undo.length) return; p.marks = p.undo.pop(); renderMarks(); saveProg(); }
 
@@ -314,6 +387,14 @@
     function win() {
       const p = play, C = p.C; p.over = true; clearInterval(p.timer);
       const X = D.helper(C, C.sol), killer = D.culprit(C);
+      if (C.tut) {
+        save.tutSeen = true; persist(); sfx('done');
+        modal(`<h3 class="dd-display">Eğitim tamam! 🎓</h3><p>Katil Ali’ydi, zehirli çayla. Gerçek vakalarda üç ya da dört kategori olacak ve ipuçları biraz daha dolambaçlı. Şunları unutma:</p>
+          <ul class="dd-tips"><li>Kesin bilgiyi ✓, imkânsızı ✗ ile işaretle.</li><li>Bir satırda tek boş kare kalırsa o kare ✓ olur.</li><li>İki tablo arasında bağlantı kur: Bora makastaysa ve makas bahçedeyse, Bora da bahçededir.</li><li>Takılırsan 🔍 ile defteri kontrol edebilirsin.</li></ul>
+          <div class="dd-actions"><button class="dd-btn" data-m="go">İlk vakaya başla →</button></div>`,
+        { go() { startCase(normal[0]); } });
+        return;
+      }
       const stars = 1 + (p.wrong === 0 ? 1 : 0) + (p.checks === 0 && p.time <= C.target ? 1 : 0);
       const r = rec(C), t = Math.floor(p.time);
       save.levels[C.id] = { cleared: true, stars: Math.max(r.stars || 0, stars), bestTime: r.bestTime ? Math.min(r.bestTime, t) : t };
@@ -335,7 +416,7 @@
 
     on(document, 'visibilitychange', () => { if (document.visibilityState === 'hidden') saveProg(); });
     on(document, 'keydown', e => { if (play && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
-    showMap();
+    if (!save.tutSeen && !Object.keys(save.levels).length) startCase(TUT); else showMap();
     return { destroy() { stopPlay(); cleanups.forEach(f => f()); root.remove(); } };
   }
 
