@@ -1091,6 +1091,8 @@
     c.save(); c.scale(scale, scale);
     c.beginPath(); c.rect(0, 0, W, H); c.clip();
     lv.bg(c, rng(L.seed + 99));
+    // yılbaşı: kar ve süsler iki resimde de aynı, nesnelerin altında kalır; farklar etkilenmez
+    if (window.Portal && Portal.xmas && Portal.xmas.on) Portal.xmas.paint(c, W, H, L.seed);
     objs.forEach(o => drawObj(c, o));
     c.restore();
   }
@@ -1246,6 +1248,7 @@
         });
         P.dirty = true;
       }
+      P.repaint = () => { boards.forEach(b => { b.cv.width = 0; }); layout(); };
       const ro = new ResizeObserver(layout);
       ro.observe(boardsEl);
       cleanups.push(() => ro.disconnect());
@@ -1440,9 +1443,11 @@
     }
     const onVis = () => { if (play) play.last = performance.now(); };
     document.addEventListener('visibilitychange', onVis);
+    // yılbaşı teması açılıp kapanınca resimleri/haritayı yeniden çiz
+    const offXmas = Portal.xmas ? Portal.xmas.onChange(() => { if (play) play.repaint(); else showMap(); }) : () => {};
 
     showMap();
-    return { destroy() { stopPlay(); document.removeEventListener('visibilitychange', onVis); root.remove(); } };
+    return { destroy() { stopPlay(); offXmas(); document.removeEventListener('visibilitychange', onVis); root.remove(); } };
   }
 
   // ---------------------------------------------------------------- kayıt

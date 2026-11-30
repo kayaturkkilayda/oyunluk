@@ -1,0 +1,104 @@
+/* Oyunluk yılbaşı teması — <html class="yilbasi"> iken geçerli. Aç/kapa: üst menüdeki ❄️ düğmesi (js/yilbasi.js) */
+
+/* ---------- aç/kapa düğmesi (her zaman görünür) ---------- */
+.yb-toggle {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink-soft); font-weight: 800; font-size: .88rem; cursor: pointer;
+}
+.yb-toggle:hover { color: var(--ink); }
+.yb-toggle[aria-pressed="true"] { background: #d62f3a; border-color: #d62f3a; color: #fff; }
+@media (max-width: 520px) { .yb-label { display: none; } .yb-toggle { padding: 7px 10px; } }
+
+/* ---------- yağan kar ---------- */
+.yb-snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 40; }
+.yb-snow.in-fs { position: absolute; width: 100%; height: 100%; z-index: 50; }
+
+/* ---------- renkler ---------- */
+:root.yilbasi { --accent: #d62f3a; --sea: #1d6e47; --sun: #ffcf4a; }
+@media (prefers-color-scheme: dark) { :root.yilbasi:not([data-theme="light"]) { --accent: #ff5a63; --sea: #2f9d68; --bg: #0c1a1f; --surface: #12262c; --surface-2: #1a3238; } }
+:root.yilbasi[data-theme="dark"] { --accent: #ff5a63; --sea: #2f9d68; --bg: #0c1a1f; --surface: #12262c; --surface-2: #1a3238; }
+
+/* ---------- ışık zinciri (üst menü ve oyun çubukları) ---------- */
+.yilbasi .topbar::after,
+.yilbasi :is(.ad-top, .fb-top, .sd-top, .dz-top)::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 14px; pointer-events: none; z-index: 4;
+  background:
+    radial-gradient(ellipse 4px 6px at 12px 9px, #ff4d4d 90%, transparent 100%) 0 0 / 96px 14px repeat-x,
+    radial-gradient(ellipse 4px 6px at 36px 9px, #ffd23f 90%, transparent 100%) 0 0 / 96px 14px repeat-x,
+    radial-gradient(ellipse 4px 6px at 60px 9px, #3ddc84 90%, transparent 100%) 0 0 / 96px 14px repeat-x,
+    radial-gradient(ellipse 4px 6px at 84px 9px, #4da3ff 90%, transparent 100%) 0 0 / 96px 14px repeat-x,
+    linear-gradient(#1f5e3a, #1f5e3a) 0 2px / 100% 2px no-repeat;
+  animation: yb-twinkle 1.6s steps(2) infinite;
+}
+.yilbasi :is(.ad-top, .fb-top, .sd-top, .dz-top) { position: relative; }
+@keyframes yb-twinkle { 50% { filter: brightness(1.45) saturate(1.2); } }
+@media (prefers-reduced-motion: reduce) { .yilbasi .topbar::after, .yilbasi :is(.ad-top, .fb-top, .sd-top, .dz-top)::after { animation: none; } }
+
+/* ---------- portal ---------- */
+.yilbasi .logo-mark { background: var(--sea); font-size: 0; position: relative; }
+.yilbasi .logo-mark::before { content: "🎄"; font-size: 1.2rem; }
+.yilbasi .hero {
+  background:
+    radial-gradient(circle, rgba(255,255,255,.55) 1.4px, transparent 2px) 0 0 / 38px 38px,
+    radial-gradient(circle, rgba(255,255,255,.35) 1px, transparent 1.6px) 19px 19px / 38px 38px,
+    linear-gradient(135deg, #1d6e47 0%, #134a33 55%, #8e1f2a 130%);
+}
+.yilbasi .hero::after { background: #fff; opacity: .12; }
+.yilbasi .hero::before { /* altta kar */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; pointer-events: none;
+  background: radial-gradient(ellipse 34px 20px at 34px 26px, #fff 98%, transparent 100%) 0 0 / 68px 26px repeat-x;
+  opacity: .9;
+}
+.yilbasi .hero .eyebrow::before { content: "🎄 Yılbaşı özel · "; }
+.yilbasi .hero .btn { background: #d62f3a; color: #fff; }
+.yilbasi .card-cover::after { /* kapak üstünde kar */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; pointer-events: none;
+  background: radial-gradient(ellipse 13px 9px at 13px 2px, #fff 96%, transparent 100%) 0 0 / 26px 14px repeat-x,
+              linear-gradient(#fff, #fff) 0 0 / 100% 3px no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(40,70,110,.25));
+}
+.yilbasi .card .badge:not(.soon) { background: #d62f3a; color: #fff; }
+.yilbasi .section-head h2::after { content: " ❄"; color: #7fb3e6; font-size: .8em; }
+.yilbasi footer .wrap > span:first-child::after { content: " · 🎄 Mutlu yıllar!"; }
+.yilbasi .stage-frame { box-shadow: 0 0 0 3px #d62f3a, 0 0 0 6px #fff, var(--shadow); }
+.yilbasi .stage-frame:fullscreen { box-shadow: none; }
+
+/* ortak: kutlama kartlarının başlığına yılbaşı süsü */
+.yilbasi :is(.ad-modal, .fb-modal, .sd-modal, .dz-modal) h3::before { content: "🎄 "; }
+.yilbasi :is(.ad-modal, .fb-modal, .sd-modal, .dz-modal) h3::after { content: " 🎁"; }
+
+/* kar deseni (oyun haritaları için) */
+.yilbasi { --yb-snow-dots:
+  radial-gradient(circle, rgba(255,255,255,.5) 1.4px, transparent 2px) 0 0 / 40px 40px,
+  radial-gradient(circle, rgba(255,255,255,.3) 1px, transparent 1.6px) 20px 20px / 40px 40px; }
+
+/* ---------- Ada Dedektifi: karlı ada gecesi ---------- */
+.yilbasi .ad-root { --ad-coral: #d62f3a; --ad-sea: #1d6e47; --ad-deep: #10332a; }
+.yilbasi .ad-map { background: var(--yb-snow-dots), radial-gradient(circle at 20% 0%, #2f8f6a 0, #1d6e47 40%, #0e2a22 100%); }
+.yilbasi .ad-stage { background: #10332a; }
+
+/* ---------- Farkı Bul: kırmızı-yeşil yılbaşı ---------- */
+.yilbasi .fb-root { --fb-deep: #1a2f3f; --fb-mid: #8e1f2a; --fb-coral: #d62f3a; }
+.yilbasi .fb-map { background: var(--yb-snow-dots), radial-gradient(circle at 15% 0%, #c13a44 0, #8e1f2a 38%, #2a1420 100%); }
+.yilbasi .fb-top { background: #1d6e47; }
+.yilbasi .fb-boards { background: var(--yb-snow-dots), radial-gradient(circle at 50% 30%, #23503d, #10241c); }
+
+/* ---------- Sudoku: çam yeşili, altın seçim ---------- */
+.yilbasi .sd-root {
+  --sd-deep: #0f2e22; --sd-sea: #1d6e47; --sd-sel: #ffd66b; --sd-same: #ffe3e6; --sd-coral: #d62f3a; --sd-blue: #17704a;
+  background: var(--yb-snow-dots), radial-gradient(circle at 20% 0%, #2f8f6a 0, var(--sd-sea) 30%, var(--sd-deep) 100%);
+}
+.yilbasi .sd-board { box-shadow: 0 0 0 4px #d62f3a, 0 0 0 8px #fff, 0 10px 24px rgba(0,0,0,.3); }
+.yilbasi .sd-level { box-shadow: 0 5px 0 rgba(0,0,0,.25), inset 0 5px 0 #fff; border-top: 3px solid #d62f3a; }
+
+/* ---------- Düzenle: pastel kış ---------- */
+.yilbasi .dz-root { --dz-pink: #ec6a7d; --dz-pink-d: #c9455a; --dz-lilac: #9fc2ea; --dz-table: #e7f0fa; }
+.yilbasi .dz-map {
+  background:
+    radial-gradient(circle, rgba(255,255,255,.95) 1.6px, transparent 2.2px) 0 0 / 42px 42px,
+    radial-gradient(circle at 15% 0%, #ffe3e8 0, transparent 45%), radial-gradient(circle at 100% 100%, #d7e8fb 0, transparent 50%), #eef4fb;
+}
+.yilbasi .dz-level { box-shadow: 0 5px 0 #dbe6f3, 0 10px 22px rgba(70, 100, 150, .12); }
+.yilbasi .dz-level-num { box-shadow: 0 2px 0 var(--dz-pink-d), 0 0 0 2px #fff; }
+.dz-yb { display: none; }
+.yilbasi .dz-yb { display: inline; }

@@ -51,6 +51,35 @@
     </pattern>`;
   }
 
+  // yılbaşı süsleri: masada kar taneleri, üstte girland, köşelerde çam ve hediyeler.
+  // Her zaman çizilir, yalnızca <html class="yilbasi"> iken görünür (css/yilbasi.css), eşyaların altında kalır.
+  function xmasDecor(VW, VH) {
+    const u = Math.min(VW, VH) / 600, flake = 'M0 -9V9M-7.8 -4.5L7.8 4.5M-7.8 4.5L7.8 -4.5';
+    const pat = `<pattern id="dz-ybsnow" width="150" height="130" patternUnits="userSpaceOnUse">
+      <g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"><path transform="translate(30 28)" d="${flake}"/><path transform="translate(105 92) scale(.7)" d="${flake}"/></g>
+      <circle cx="90" cy="30" r="2.5" fill="#fff" opacity=".8"/><circle cx="40" cy="100" r="2" fill="#fff" opacity=".7"/><circle cx="130" cy="60" r="1.6" fill="#fff" opacity=".7"/></pattern>`;
+    const cols = ['#f48ca0', '#ffd66b', '#8fd6b4', '#9fc2ea', '#c8a8ef'];
+    const n = Math.max(3, Math.round(VW / (260 * u))), sw = VW / n, sag = 26 * u;
+    let swags = '', k = 0;
+    for (let i = 0; i < n; i++) {
+      const x0 = i * sw, x1 = x0 + sw, cx = (x0 + x1) / 2;
+      swags += `<path d="M${x0} ${-2 * u} Q${cx} ${sag * 2} ${x1} ${-2 * u}" fill="none" stroke="#7dbf9a" stroke-width="${6 * u}" stroke-linecap="round"/>`;
+      for (let j = 1; j < 6; j++) {
+        const t = j / 6, x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = 2 * (1 - t) * t * sag * 2 - 2 * u * ((1 - t) * (1 - t) + t * t);
+        swags += `<ellipse cx="${x}" cy="${y + 9 * u}" rx="${5 * u}" ry="${7 * u}" fill="${cols[k++ % cols.length]}"/><circle cx="${x - 1.6 * u}" cy="${y + 6.5 * u}" r="${1.6 * u}" fill="#fff" opacity=".8"/>`;
+      }
+      swags += `<g transform="translate(${x0} ${6 * u}) scale(${u})"><ellipse cx="-9" cy="0" rx="10" ry="6" transform="rotate(-28 -9 0)" fill="#ec6a7d"/><ellipse cx="9" cy="0" rx="10" ry="6" transform="rotate(28 9 0)" fill="#ec6a7d"/><circle r="4.5" fill="#c9455a"/></g>`;
+    }
+    const tree = `<g transform="translate(${46 * u} ${VH - 18 * u}) scale(${u})">
+      <rect x="-7" y="-14" width="14" height="16" rx="3" fill="#c79a7a"/>
+      <path d="M-46 -12 L0 -62 L46 -12 Z" fill="#7dbf9a"/><path d="M-38 -44 L0 -92 L38 -44 Z" fill="#8fd0ab"/><path d="M-28 -76 L0 -118 L28 -76 Z" fill="#a3dcbb"/>
+      <path d="M0 -132 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ffd66b"/>
+      <circle cx="-18" cy="-24" r="5" fill="#f48ca0"/><circle cx="16" cy="-30" r="5" fill="#9fc2ea"/><circle cx="-10" cy="-58" r="4.5" fill="#ffd66b"/><circle cx="14" cy="-66" r="4.5" fill="#c8a8ef"/><circle cx="-4" cy="-92" r="4" fill="#f48ca0"/></g>`;
+    const gift = (x, w, h, c, r) => `<g transform="translate(${x} 0)"><rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="5" fill="${c}"/><rect x="-4" y="${-h}" width="8" height="${h}" fill="${r}"/><rect x="${-w / 2 - 3}" y="${-h - 8}" width="${w + 6}" height="12" rx="4" fill="${c}"/><rect x="-4" y="${-h - 8}" width="8" height="12" fill="${r}"/><ellipse cx="-9" cy="${-h - 12}" rx="9" ry="6" fill="${r}"/><ellipse cx="9" cy="${-h - 12}" rx="9" ry="6" fill="${r}"/></g>`;
+    const gifts = `<g transform="translate(${VW - 70 * u} ${VH - 14 * u}) scale(${u})">${gift(-26, 50, 40, '#f48ca0', '#fff3c4')}${gift(26, 42, 56, '#9fc2ea', '#ec6a7d')}${gift(0, 34, 26, '#c8a8ef', '#ffd66b')}</g>`;
+    return `<g class="dz-yb" aria-hidden="true"><defs>${pat}</defs><rect x="-3000" y="-3000" width="${VW + 6000}" height="${VH + 6000}" fill="url(#dz-ybsnow)"/>${swags}${tree}${gifts}</g>`;
+  }
+
   // kapak resmi: ilk bölümün üst çekmecesi, bazı eşyalar dağınık
   function coverSVG(w, h) {
     const L = LEVELS[0], D = drawersOf(L)[0], out = { 3: [120, 330, -28], 6: [560, 110, 34], 11: [790, 380, -60], 13: [-110, 150, 24], 9: [380, 300, 70] };
@@ -289,6 +318,7 @@
           <radialGradient id="dz-vig" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#3b2340" stop-opacity="0"/><stop offset="1" stop-color="#3b2340" stop-opacity=".16"/></radialGradient></defs>
         <rect class="dz-bg" x="-3000" y="-3000" width="${lay.VW + 6000}" height="${lay.VH + 6000}" fill="url(#dz-tbl)"/>
         <rect class="dz-vig" x="0" y="0" width="${lay.VW}" height="${lay.VH}" fill="url(#dz-vig)"/>
+        ${xmasDecor(lay.VW, lay.VH)}
         <g class="dz-drawers"></g><g class="dz-loose"></g><g class="dz-fx"></g>`;
       const dg = svg.querySelector('.dz-drawers');
       play.g = { loose: svg.querySelector('.dz-loose'), fx: svg.querySelector('.dz-fx') };
@@ -331,6 +361,7 @@
       play.svg.setAttribute('viewBox', `0 0 ${lay.VW} ${lay.VH}`);
       play.svg.querySelector('.dz-vig').setAttribute('width', lay.VW);
       play.svg.querySelector('.dz-vig').setAttribute('height', lay.VH);
+      play.svg.querySelector('.dz-yb').outerHTML = xmasDecor(lay.VW, lay.VH);
       play.drawers.forEach(d => [d.g.cont, d.g.front].forEach(g => g.setAttribute('transform', `translate(${lay.cx} ${lay.cy})`)));
       play.slots.forEach(posSlot);
       const loose = play.items.filter(it => !it.slot && it !== (play.drag && play.drag.it));

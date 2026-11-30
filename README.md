@@ -57,3 +57,8 @@ Sonra tarayıcıda http://localhost:8000 adresini aç.
 
 ## Yayınlama (GitHub Pages)
 Depo ayarlarında Settings → Pages → Branch: `main` / `(root)` seçin. Site birkaç dakika içinde `https://<kullanıcı>.github.io/oyunluk/` adresinde açılır.
+
+## Yılbaşı teması
+
+`css/yilbasi.css` + `js/yilbasi.js`. Üst menüdeki ❄️ **Yılbaşı** düğmesi temayı açar/kapatır (varsayılan açık, tercih cihazda saklanır). Açıkken `<html>` etiketinde `yilbasi` sınıfı olur: kar yağar, ışık zinciri ve kırmızı-yeşil renkler gelir.
+Tuval kullanan oyunlar sahneyi çizerken `Portal.xmas.on` ise `Portal.xmas.paint(ctx, W, H, seed)` çağırır (kar, girland); değişikliği `Portal.xmas.onChange(fn)` ile dinler. Yeni oyunlarda CSS için `.yilbasi .<oyun>-root { ... }` kullanın.
