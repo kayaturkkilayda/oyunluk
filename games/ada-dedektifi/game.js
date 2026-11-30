@@ -584,8 +584,10 @@
   }
 
   const bgCache = new Map();
+  const xmasOn = () => !!(window.Portal && Portal.xmas && Portal.xmas.on);
   function background(L) {
-    if (bgCache.has(L.id)) return bgCache.get(L.id);
+    const key = L.id + (xmasOn() ? ':yb' : '');
+    if (bgCache.has(key)) return bgCache.get(key);
     const k = Math.min(1.5, 3000 / Math.max(L.W, L.H));
     const cv = document.createElement('canvas');
     cv.width = Math.round(L.W * k); cv.height = Math.round(L.H * k);
@@ -593,7 +595,7 @@
     c.scale(k, k);
     paintScene(c, L);
     const res = { cv, k };
-    bgCache.set(L.id, res);
+    bgCache.set(key, res);
     return res;
   }
 
@@ -602,6 +604,7 @@
     if (L.tint) {
       c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = L.tint; c.fillRect(0, 0, L.W, L.H); c.restore();
     }
+    if (xmasOn()) Portal.xmas.paint(c, L.W, L.H, L.seed); // yılbaşı: kar ve süsler (eşyaların altında kalır)
   }
 
   function drawThumb(L, canvas) {
@@ -1034,7 +1037,7 @@
         c.fillStyle = '#0b3b3c'; c.fillRect(0, 0, canvas.width, canvas.height);
         c.setTransform(d * cam.s, 0, 0, d * cam.s, -cam.x * cam.s * d, -cam.y * cam.s * d);
         c.imageSmoothingEnabled = true;
-        c.drawImage(bg.cv, 0, 0, L.W, L.H);
+        c.drawImage(P.bg.cv, 0, 0, L.W, L.H);
         const x0 = cam.x - 60, y0 = cam.y - 60, x1 = cam.x + P.vw / cam.s + 60, y1 = cam.y + P.vh / cam.s + 60;
         for (const o of P.objs) {
           if (o.x < x0 || o.x > x1 || o.y < y0 || o.y > y1) continue;
@@ -1076,10 +1079,14 @@
 
     const onVis = () => { if (play) { play.last = performance.now(); persist(); } };
     document.addEventListener('visibilitychange', onVis);
+    // yılbaşı teması açılıp kapanınca sahneyi/haritayı yeniden çiz
+    const offXmas = Portal.xmas ? Portal.xmas.onChange(() => {
+      if (play) { play.bg = background(play.L); play.dirty = true; } else showMap();
+    }) : () => {};
 
     showMap();
     return {
-      destroy() { stopPlay(); document.removeEventListener('visibilitychange', onVis); root.remove(); },
+      destroy() { stopPlay(); offXmas(); document.removeEventListener('visibilitychange', onVis); root.remove(); },
     };
   }
 
