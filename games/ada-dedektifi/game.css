@@ -92,3 +92,10 @@
 .ad-btn.alt { background: #eef2f1; color: var(--ad-ink); }
 .ad-intro p { margin: 0; color: var(--ad-muted); font-size: .95rem; }
 .ad-intro .ad-preview { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; font-size: 1.6rem; font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; }
+
+/* ---------- Yılbaşı bölümleri ---------- */
+.ad-group { margin: 6px 0 12px; font-size: 1.25rem; color: #fff; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ad-group small { font-family: "Nunito", system-ui, sans-serif; font-size: .85rem; font-weight: 700; opacity: .8; }
+.ad-levels + .ad-group { margin-top: 22px; }
+.ad-level.yb { box-shadow: 0 0 0 3px #d62f3a, 0 6px 0 rgba(0,0,0,.18); }
+.ad-level.yb .ad-level-title { color: #b3242f; }

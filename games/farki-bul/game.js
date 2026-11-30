@@ -55,6 +55,7 @@
     ['🚲', '🛵'], ['📚', '✏️', '🎨'], ['🥁', '🎺', '🎸'], ['🍲', '🍳'], ['🥪', '🍉', '🥧'], ['🐬', '🐳'], ['👽', '☄️'], ['🌍', '🪐'], ['🕶️', '🧢', '👒'], ['🦖', '🦕'], ['🥚', '🦴'], ['🧳', '🎒'], ['📰', '🎫'], ['🚃', '🚌'], ['💰', '💎', '🗝️'], ['🗺️', '🧭'], ['🦈', '🐬'], ['💐', '🎀'],
     ['🎠', '🎪', '🎢'], ['🍭', '🍬', '🍫'], ['🍿', '🌭', '🥨'], ['🐪', '🐫'], ['🦂', '🦎', '🐍'], ['🍂', '🍁'], ['🥬', '🥦', '🥒'], ['🧅', '🥔', '🎃'],
     ['🐸', '🐌'], ['🧤', '🧣'], ['❄️', '⭐'], ['📏', '📐', '✂️'], ['🏆', '🎺'], ['🦅', '🕊️', '🐦'], ['✈️', '🚁'], ['🛍️', '🎁'], ['🥖', '🥐'], ['🍮', '🥧'], ['🔥', '🔦'], ['🎒', '🥾'],
+    ['🎅', '🤶'], ['🔔', '🎶'], ['🕯️', '🪔'],
   ];
   const ASYM = new Set(['🐄', '🐖', '🐑', '🐐', '🐓', '🐤', '🦆', '🐦', '🐕', '🐈', '🐇', '🚜', '🐬', '🐳', '🕊️', '🐢', '🐡', '🐠', '🚂', '🚗', '🚌', '🚕', '🚓',
     '🚀', '🛰️', '🦖', '🦊', '🐿️', '🦔', '🐌', '🦌', '🛷', '🚲', '🛵', '🍌', '🥕', '🎺', '🎸', '✏️', '🧃', '🌖', '🌗', '🌘', '🐝', '☄️', '🛸', '🥄', '🎨', '🧢', '☕', '🐪', '🐫', '🦎', '🐍', '🦂', '🦅', '✈️', '🚁', '🐸', '🎒', '🐻', '🥖', '🛍️', '🦕', '🦈', '🧳', '🚃']);
@@ -444,6 +445,52 @@
       box: o => [o.w, o.h], noDiff: true,
       draw(c, o) { const n = 8, cw = o.w / n, ch = o.h / 5; c.fillStyle = '#ffffff'; c.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); c.fillStyle = o.col; for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2) c.fillRect(-o.w / 2 + i * cw, -o.h / 2 + j * ch, cw, ch); },
     },
+    // ---- yılbaşı ----
+    xtree: { // süslü yılbaşı ağacı: top rengi, top sayısı, tepe yıldızı, hediye
+      box: [0.72, 1], colors: { col: 'main', col2: 'star' }, parts: ['top', 'gifts'], num: [3, 7],
+      draw(c, o, s) {
+        c.fillStyle = '#7a4a2a'; c.fillRect(-0.05 * s, 0.36 * s, 0.1 * s, 0.12 * s);
+        for (let i = 0; i < 3; i++) {
+          const top = (-0.4 + i * 0.22) * s, bot = top + 0.36 * s, hw = (0.17 + i * 0.075) * s;
+          poly(c, [[-hw, bot], [0, top], [hw, bot]], i % 2 ? '#257a45' : '#2e8a50');
+        }
+        c.strokeStyle = '#ffd23f'; c.lineWidth = 0.018 * s;
+        c.beginPath(); c.moveTo(-0.2 * s, -0.02 * s); c.quadraticCurveTo(0, 0.06 * s, 0.17 * s, -0.08 * s); c.moveTo(-0.27 * s, 0.24 * s); c.quadraticCurveTo(0, 0.32 * s, 0.27 * s, 0.17 * s); c.stroke();
+        const spots = [[-0.12, 0.08], [0.1, 0.12], [-0.02, -0.14], [0.2, 0.3], [-0.22, 0.32], [0.04, 0.34], [-0.08, 0.2]];
+        for (let i = 0; i < o.n; i++) { const [x, y] = spots[i]; circ(c, x * s, y * s, 0.04 * s, i % 2 ? o.col : '#e8453c'); circ(c, (x - 0.012) * s, (y - 0.012) * s, 0.012 * s, 'rgba(255,255,255,.7)'); }
+        if (o.top) { const pts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, r = (i % 2 ? 0.04 : 0.09) * s; pts.push([Math.cos(a) * r, Math.sin(a) * r - 0.42 * s]); } poly(c, pts, o.col2); }
+        if (o.gifts) { rrect(c, -0.3 * s, 0.38 * s, 0.16 * s, 0.12 * s, 0.01 * s, '#2f7fd6'); c.fillStyle = '#ffd23f'; c.fillRect(-0.23 * s, 0.38 * s, 0.025 * s, 0.12 * s); }
+      },
+    },
+    gift: { // hediye paketi: kutu ve kurdele rengi, fiyonk
+      box: [1, 1], colors: { col: 'main', col2: 'star' }, parts: ['bow'],
+      draw(c, o, s) {
+        c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(-0.42 * s, 0.42 * s, 0.9 * s, 0.07 * s);
+        rrect(c, -0.42 * s, -0.12 * s, 0.84 * s, 0.6 * s, 0.04 * s, o.col);
+        rrect(c, -0.48 * s, -0.26 * s, 0.96 * s, 0.18 * s, 0.04 * s, o.col);
+        c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(-0.42 * s, -0.08 * s, 0.84 * s, 0.05 * s);
+        c.fillStyle = o.col2; c.fillRect(-0.07 * s, -0.26 * s, 0.14 * s, 0.74 * s);
+        if (o.bow) { ell(c, -0.14 * s, -0.33 * s, 0.14 * s, 0.09 * s, o.col2, -0.4); ell(c, 0.14 * s, -0.33 * s, 0.14 * s, 0.09 * s, o.col2, 0.4); circ(c, 0, -0.3 * s, 0.05 * s, o.col2); }
+      },
+    },
+    fireplace: { // şömine: ateş, çorap sayısı ve rengi
+      box: [1, 0.9], parts: ['fire'], num: [1, 4], colors: { col: 'main' },
+      draw(c, o, s) {
+        c.fillStyle = '#b5523b'; c.fillRect(-0.5 * s, -0.36 * s, s, 0.81 * s);
+        c.strokeStyle = 'rgba(80,30,20,.35)'; c.lineWidth = 0.01 * s;
+        for (let y = -0.3; y < 0.45; y += 0.09) { c.beginPath(); c.moveTo(-0.5 * s, y * s); c.lineTo(0.5 * s, y * s); c.stroke(); }
+        c.fillStyle = '#e9e1d0'; c.fillRect(-0.56 * s, -0.42 * s, 1.12 * s, 0.09 * s);
+        c.beginPath(); c.moveTo(-0.3 * s, 0.45 * s); c.lineTo(-0.3 * s, 0.02 * s); c.quadraticCurveTo(0, -0.18 * s, 0.3 * s, 0.02 * s); c.lineTo(0.3 * s, 0.45 * s); c.closePath(); c.fillStyle = '#2b1d1a'; c.fill();
+        if (o.fire) { ell(c, 0, 0.32 * s, 0.17 * s, 0.13 * s, '#ff8c2a'); ell(c, 0, 0.34 * s, 0.1 * s, 0.08 * s, '#ffd23f'); }
+        c.fillStyle = '#7a4a2a'; c.fillRect(-0.2 * s, 0.4 * s, 0.4 * s, 0.05 * s);
+        for (let i = 0; i < o.n; i++) {
+          const x = (-0.38 + i * 0.25) * s, y = -0.33 * s;
+          c.fillStyle = i % 2 ? o.col : '#e8453c'; c.fillRect(x, y, 0.1 * s, 0.16 * s);
+          ell(c, x + 0.08 * s, y + 0.17 * s, 0.08 * s, 0.05 * s, i % 2 ? o.col : '#e8453c');
+          c.fillStyle = '#fff'; c.fillRect(x - 0.01 * s, y, 0.12 * s, 0.04 * s);
+        }
+      },
+    },
     emoji: {
       box: [1, 1],
       draw(c, o, s) { const px = s * (Math.abs(c.getTransform().a) || 1); c.drawImage(sprite(o.e, px), -s / 2, -s / 2, s, s); },
@@ -617,6 +664,57 @@
       B.many(2, [80, 380, 820, 560], () => ({ k: 'snowman', s: between(R, 110, 130), col: pick(R, PAL.main), hat: R() < 0.6, n: 3 }));
       B.many(2, [20, 360, 880, 560], () => ({ k: 'lamp', s: between(R, 120, 140), lit: true }));
       B.many(7, [30, 380, 870, 585], () => em(R, ['🦌', '🐧', '🛷', '🎿', '⛸️', '🦊', '🎁'], 40, 56));
+      return { bg, objs: B.objs };
+    },
+    // ---- yılbaşı sahneleri ----
+    ybsalon(R) { // şömineli oturma odası, süslü ağaç, hediyeler
+      const B = builder(R);
+      const floor = H * 0.66;
+      const bg = (c) => {
+        c.fillStyle = '#f6e7d2'; c.fillRect(0, 0, W, floor);
+        for (let x = 0; x < W; x += 60) { c.fillStyle = (x / 60) % 2 ? 'rgba(214,47,58,.08)' : 'rgba(31,122,77,.07)'; c.fillRect(x, 0, 30, floor); }
+        c.fillStyle = '#8a5a33'; c.fillRect(0, floor, W, H); c.fillStyle = '#6f4527'; c.fillRect(0, floor, W, 12);
+        for (let y = floor + 30; y < H; y += 34) { c.strokeStyle = 'rgba(40,20,10,.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+        ell(c, W * 0.5, H * 0.86, 300, 54, '#c43a43'); ell(c, W * 0.5, H * 0.86, 250, 40, '#e05561');
+        c.strokeStyle = '#2a7a46'; c.lineWidth = 12; c.lineCap = 'round';
+        for (let i = 0; i < 4; i++) { const x0 = i * W / 4, x1 = x0 + W / 4; c.beginPath(); c.moveTo(x0, 4); c.quadraticCurveTo((x0 + x1) / 2, 60, x1, 4); c.stroke(); }
+      };
+      B.add({ k: 'window', x: 150, y: 190, s: 190, col: '#c43a43', night: true, pot: false });
+      B.add({ k: 'fireplace', x: 450, y: 300, s: 230, fire: true, n: 3, col: '#47b05a' });
+      B.add({ k: 'xtree', x: 760, y: 280, s: 300, col: '#2f7fd6', col2: '#ffd23f', top: true, gifts: true, n: 6 });
+      B.add({ k: 'frame', x: 450, y: 110, s: 120, col: '#bfe6ff', sun: false });
+      B.add({ k: 'clock', x: 290, y: 110, s: 70, col: '#e8453c', h: -Math.PI / 2 + 0.9, m: Math.PI / 3 });
+      B.many(5, [520, floor - 10, 890, H - 20], () => ({ k: 'gift', s: between(R, 50, 74), col: pick(R, PAL.main), col2: pick(R, PAL.star), bow: R() < 0.8 }));
+      B.many(4, [40, floor + 10, 500, H - 20], () => ({ k: 'gift', s: between(R, 44, 64), col: pick(R, PAL.main), col2: pick(R, PAL.star), bow: R() < 0.8 }));
+      B.many(3, [580, 30, 890, 80], () => ({ k: 'star', s: between(R, 30, 40), col: pick(R, PAL.star) }), 2);
+      B.many(9, [20, floor + 10, 880, H - 15], () => em(R, ['🧸', '🍪', '🥛', '🕯️', '🔔', '🎅', '🧦', '🍭', '🚂', '🎀', '🦌', '🥨'], 36, 50));
+      B.many(3, [240, 210, 330, 260], () => em(R, ['🕯️', '🍪', '🔔'], 30, 36), 2);
+      return { bg, objs: B.objs };
+    },
+    ybmeydan(R) { // karlı kasaba meydanı, dev ağaç
+      const B = builder(R);
+      const ground = H * 0.56;
+      const bg = (c, r) => {
+        skyGrad(c, '#1a2552', '#4b62a6', ground);
+        dots(c, r, 120, [0, 0, W, ground - 40], ['#ffffff', '#cfe0ff'], 0.6, 1.8);
+        hill(c, 160, ground + 10, 360, 90, '#dfe9f7'); hill(c, 760, ground + 6, 340, 80, '#e9f1fb');
+        c.fillStyle = '#f2f7fd'; c.fillRect(0, ground, W, H);
+        c.fillStyle = '#d7e2ef'; c.beginPath(); c.ellipse(W / 2, H * 0.83, 340, 70, 0, 0, TAU); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 3;
+        for (let i = 0; i < 16; i++) { const x = r() * W, y = between(r, ground + 10, H); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 20, y - 6, x + 40, y); c.stroke(); }
+        c.strokeStyle = '#1b2a3a'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 40); c.quadraticCurveTo(W / 2, 130, W, 40); c.stroke();
+        for (let t = 0.03; t < 1; t += 0.05) { const x = W * t, y = (1 - t) * (1 - t) * 40 + 2 * (1 - t) * t * 130 + t * t * 40; circ(c, x, y + 6, 6, ['#ff4d4d', '#ffd23f', '#3ddc84', '#4da3ff'][Math.round(t * 20) % 4]); }
+      };
+      B.add({ k: 'moon', x: 90, y: 150, s: 80 });
+      B.add({ k: 'xtree', x: 450, y: 290, s: 330, col: '#ffd23f', col2: '#ffd23f', top: true, gifts: false, n: 7 });
+      B.add({ k: 'house', x: 150, y: 300, s: 150, col: '#c9503a', col2: '#5b5b6b', dc: '#2f7fd6', chim: true, win1: true, win2: true, snow: true, lit: true });
+      B.add({ k: 'house', x: 760, y: 300, s: 150, col: '#ffe0b2', col2: '#2f5d8a', dc: '#8a5a2b', chim: true, win1: true, win2: true, snow: true, lit: true });
+      B.many(4, [20, 200, 880, 380], () => ({ k: 'pine', s: between(R, 80, 110), snow: R() < 0.7 }), 2);
+      B.many(2, [40, 360, 860, 560], () => ({ k: 'snowman', s: between(R, 100, 120), col: pick(R, PAL.main), hat: R() < 0.6, n: 3 }));
+      B.many(2, [40, 340, 860, 520], () => ({ k: 'lamp', s: between(R, 110, 130), lit: true }));
+      B.many(4, [200, 440, 700, 585], () => ({ k: 'gift', s: between(R, 44, 60), col: pick(R, PAL.main), col2: pick(R, PAL.star), bow: R() < 0.8 }));
+      B.many(4, [200, 30, 880, 90], () => ({ k: 'star', s: between(R, 28, 40), col: '#ffd23f' }), 2);
+      B.many(9, [20, 400, 880, 590], () => em(R, ['🦌', '🛷', '⛸️', '🧣', '🎅', '🔔', '🍪', '☕', '🐧', '🍭', '🎁', '🧦'], 38, 54));
       return { bg, objs: B.objs };
     },
     oyuncak(R) {
@@ -995,6 +1093,9 @@
     { id: 'cicekci', name: 'Çiçekçi Dükkanı', diff: 'Uzman', scene: 'cicekci', seed: 2303, minS: 24, par: 135 },
     { id: 'dinozor', name: 'Dinozor Vadisi', diff: 'Uzman', scene: 'dinozor', seed: 2404, minS: 24, par: 140 },
     { id: 'akvaryum', name: 'Büyük Akvaryum', diff: 'Uzman', scene: 'akvaryum', seed: 2505, minS: 22, par: 145 },
+    // yılbaşı özel bölümleri: baştan açık, haritada en üstte
+    { id: 'yb-salon', name: 'Yılbaşı Salonu', diff: 'Orta', scene: 'ybsalon', seed: 1224, minS: 34, par: 90, yb: true },
+    { id: 'yb-meydan', name: 'Karlı Yılbaşı Meydanı', diff: 'Zor', scene: 'ybmeydan', seed: 1231, minS: 30, par: 110, yb: true },
   ];
 
   function mutations(o) {
@@ -1092,7 +1193,7 @@
     c.beginPath(); c.rect(0, 0, W, H); c.clip();
     lv.bg(c, rng(L.seed + 99));
     // yılbaşı: kar ve süsler iki resimde de aynı, nesnelerin altında kalır; farklar etkilenmez
-    if (window.Portal && Portal.xmas && Portal.xmas.on) Portal.xmas.paint(c, W, H, L.seed);
+    if (!L.yb && window.Portal && Portal.xmas && Portal.xmas.on) Portal.xmas.paint(c, W, H, L.seed);
     objs.forEach(o => drawObj(c, o));
     c.restore();
   }
@@ -1144,7 +1245,9 @@
     const KEY = api.gameStoreKey;
     const save = Object.assign({ v: 1, sound: true, levels: {} }, api.store.get(KEY, {}));
     const persist = () => api.store.set(KEY, save);
-    const unlocked = i => i === 0 || !!(save.levels[LEVELS[i - 1].id] || {}).cleared;
+    const unlocked = i => i === 0 || LEVELS[i].yb || !!(save.levels[LEVELS[i - 1].id] || {}).cleared;
+    const order = () => LEVELS.map((L, i) => i).sort((a, b) => (LEVELS[b].yb ? 1 : 0) - (LEVELS[a].yb ? 1 : 0));
+    const label = (L, i) => (L.yb ? '🎄' : (i + 1) + '.') + ' ' + L.name;
     const audio = makeAudio();
     const sfx = (name, arg) => { if (save.sound) try { audio[name](arg); } catch (e) { /* ses kapalı */ } };
 
@@ -1168,13 +1271,15 @@
             <div><h2 class="fb-display">Farkı Bul</h2><p>İki resim arasındaki 7 farkı bul. Her bölüm biraz daha zor.</p></div>
             <div class="fb-total"><span class="fb-stars"><b>★</b></span> ${totalStars} / ${LEVELS.length * 3}</div>
           </div>
+          ${LEVELS.some(L => L.yb) ? `<h3 class="fb-group fb-display">🎄 Yılbaşı bölümleri <small>Hepsi açık!</small></h3>` : ''}
           <div class="fb-levels">
-            ${LEVELS.map((L, i) => {
-              const s = save.levels[L.id] || {}, open = unlocked(i);
-              return `<button class="fb-level" data-i="${i}" ${open ? '' : 'disabled'} aria-label="${L.name}${open ? '' : ' (kilitli)'}">
+            ${order().map((i, n, arr) => {
+              const L = LEVELS[i], s = save.levels[L.id] || {}, open = unlocked(i);
+              const split = !L.yb && n > 0 && LEVELS[arr[n - 1]].yb ? `</div><h3 class="fb-group fb-display">Tüm bölümler</h3><div class="fb-levels">` : '';
+              return `${split}<button class="fb-level${L.yb ? ' yb' : ''}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="${L.name}${open ? '' : ' (kilitli)'}">
                 <span class="fb-thumb"><canvas width="330" height="220"></canvas>${open ? '' : '<span class="fb-lock">🔒</span>'}</span>
                 <span class="fb-level-body">
-                  <span class="fb-level-title fb-display">${i + 1}. ${L.name}</span>
+                  <span class="fb-level-title fb-display">${label(L, i)}</span>
                   <span class="fb-level-meta"><span class="fb-diff ${L.diff.toLowerCase()}">${L.diff}</span><span class="fb-stars">${starsHTML(s.stars || 0)}</span></span>
                   <span class="fb-level-meta"><span>${s.cleared ? `En iyi: ${fmtTime(s.bestTime)} · ${(s.bestScore || 0).toLocaleString('tr-TR')} puan` : (open ? 'Başla' : 'Önceki bölümü bitir')}</span></span>
                 </span>
@@ -1187,7 +1292,7 @@
       btns.forEach(b => b.addEventListener('click', () => { audio.unlock(); startLevel(+b.dataset.i); }));
       // küçük resimleri sırayla çiz (açılışı bekletmesin)
       let k = 0;
-      const step = () => { if (!root.isConnected || play || k >= btns.length) return; drawThumb(LEVELS[k], btns[k].querySelector('canvas')); k++; setTimeout(step, 0); };
+      const step = () => { if (!root.isConnected || play || k >= btns.length) return; drawThumb(LEVELS[+btns[k].dataset.i], btns[k].querySelector('canvas')); k++; setTimeout(step, 0); };
       step();
       const rb = root.querySelector('[data-reset]');
       let armed = 0;
@@ -1205,7 +1310,7 @@
         <div class="fb-play">
           <div class="fb-top">
             <button class="fb-iconbtn" data-act="map" aria-label="Bölüm listesine dön" title="Bölümler">←</button>
-            <span class="fb-title fb-display">${idx + 1}. ${L.name}</span>
+            <span class="fb-title fb-display">${label(L, idx)}</span>
             <span class="fb-dots" aria-label="Bulunan farklar" data-v="dots">${'<i></i>'.repeat(lv.diffs.length)}</span>
             <div class="fb-stats">
               <span class="fb-stat fb-hide-sm" title="Süre">⏱ <span data-v="time">00:00</span></span>
@@ -1337,7 +1442,7 @@
         s.bestTime = Math.min(s.bestTime || Infinity, Math.floor(P.time));
         s.bestScore = Math.max(s.bestScore || 0, P.score);
         persist(); updHud(); sfx('done');
-        const next = LEVELS[idx + 1];
+        const next = LEVELS[idx + 1] && !!LEVELS[idx + 1].yb === !!L.yb ? LEVELS[idx + 1] : null;
         P.modal = true;
         const m = document.createElement('div'); m.className = 'fb-modal';
         m.innerHTML = `<div class="fb-card" role="dialog" aria-label="Bölüm tamamlandı">

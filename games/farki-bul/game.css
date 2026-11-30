@@ -78,3 +78,10 @@
 .fb-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .fb-btn { padding: 11px 18px; border-radius: 99px; font-weight: 800; background: var(--fb-coral); color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
 .fb-btn.alt { background: #eeecf6; color: var(--fb-ink); }
+
+/* ---------- Yılbaşı bölümleri ---------- */
+.fb-group { margin: 6px 0 12px; font-size: 1.25rem; color: #fff; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.fb-group small { font-family: "Nunito", system-ui, sans-serif; font-size: .85rem; font-weight: 700; opacity: .8; }
+.fb-levels + .fb-group { margin-top: 22px; }
+.fb-level.yb { box-shadow: 0 0 0 3px #d62f3a, 0 6px 0 rgba(0,0,0,.18); }
+.fb-level.yb .fb-level-title { color: #b3242f; }
