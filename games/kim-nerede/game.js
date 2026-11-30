@@ -93,6 +93,7 @@
     const KEY = api.gameStoreKey;
     const save = Object.assign({ v: 1, sound: true, levels: {}, prog: {}, tutSeen: false }, api.store.get(KEY, {}));
     const persist = () => api.store.set(KEY, save);
+    if ((save.v || 1) < 2) { save.prog = {}; save.v = 2; } // ipuçları değişti: eski yarım yerleşimleri at
     const rec = L => save.levels[L.id] || {};
     const normal = LEVELS.filter(L => !L.yb);
     const unlocked = L => L.yb || normal.indexOf(L) === 0 || !!rec(normal[normal.indexOf(L) - 1]).cleared;
