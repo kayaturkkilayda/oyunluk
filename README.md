@@ -49,6 +49,12 @@ Portal.register({
 - Birden çok çekmece için `container/slots` yerine `drawers: [{ name, container, slots, slotColor? }, ...]` yazın.
 - Bölmeler eşyanın boyutundadır; benzer boyuttaki eşyalar birbirinin bölmesine girebilir, oyuncu yanlış yerleştirdiğini çıkarıp düzeltebilir.
 
+## Dedektif Defteri'ne vaka eklemek
+`games/dedektif-defteri/cases.js` içindeki `CASES` listesine yeni bir vaka ekleyin: `cats` (ilki şüpheliler), `clues` (`t` metni ve doğruluğunu sınayan `f`), `crime` (cinayetin yeri ya da silahı) ve `sol`. Sonra `node tools/check-puzzles.js` ile tek çözümü olduğunu doğrulayın.
+
+## Kim Nerede?'ye bölüm eklemek
+`games/kim-nerede/levels.js` içindeki `LEVELS` listesine ekleyin: `grid` (oda harfleri), `objs` (eşyalar, `OBJ` tablosuna bakın), `people` (sonuncusu kurban), `sol` ve `clues` (`['room', kişi, 'S']`, `['side', kişi, 'B']` gibi). Katil, kurbanla aynı odadaki tek kişi olmalı. `node tools/check-puzzles.js` tek çözümü doğrular.
+
 ## Yerelde çalıştırma
 ```
 python3 -m http.server 8000

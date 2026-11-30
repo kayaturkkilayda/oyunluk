@@ -64,8 +64,8 @@
 .yilbasi .stage-frame:fullscreen { box-shadow: none; }
 
 /* ortak: kutlama kartlarının başlığına yılbaşı süsü */
-.yilbasi :is(.ad-modal, .fb-modal, .sd-modal, .dz-modal) h3::before { content: "🎄 "; }
-.yilbasi :is(.ad-modal, .fb-modal, .sd-modal, .dz-modal) h3::after { content: " 🎁"; }
+.yilbasi :is(.ad-modal, .fb-modal, .sd-modal, .dz-modal, .dd-modal, .kn-modal) h3::before { content: "🎄 "; }
+.yilbasi :is(.ad-modal, .fb-modal, .sd-modal, .dz-modal, .dd-modal, .kn-modal) h3::after { content: " 🎁"; }
 
 /* kar deseni (oyun haritaları için) */
 .yilbasi { --yb-snow-dots:
@@ -102,3 +102,23 @@
 .yilbasi .dz-level-num { box-shadow: 0 2px 0 var(--dz-pink-d), 0 0 0 2px #fff; }
 .dz-yb { display: none; }
 .yilbasi .dz-yb { display: inline; }
+
+/* ---------- Dedektif Defteri: çam yeşili masa, kırmızı kurdele ---------- */
+.yilbasi .dd-root {
+  --dd-night: #1d4a36; --dd-plum: #2f6b4c; --dd-deep: #0f2219; --dd-wine: #c0283a; --dd-gold: #ffd66b;
+  background: var(--yb-snow-dots), radial-gradient(circle at 15% 0%, #2f6b4c 0, #1d4a36 35%, #0f2219 100%);
+}
+.yilbasi .dd-root.dd-yb { background: var(--yb-snow-dots), radial-gradient(circle at 15% 0%, #c13a44 0, #8e1f2a 38%, #2a1420 100%); }
+.yilbasi .dd-case { border-left-color: #c0283a; box-shadow: 0 5px 0 rgba(0,0,0,.35), inset 0 4px 0 #fff; }
+.yilbasi .dd-top { background: rgba(120,20,32,.75); }
+.yilbasi .dd-map-head h2::after { content: " 🎄"; }
+
+/* ---------- Kim Nerede?: karlı gece krokisi ---------- */
+.yilbasi .kn-root {
+  --kn-blue: #1d4f7a; --kn-accent: #d62f3a;
+  background: var(--yb-snow-dots), radial-gradient(circle at 20% 0%, #2c6aa0 0, #1d4f7a 40%, #0c2238 100%);
+}
+.yilbasi .kn-root.kn-yb { background: var(--yb-snow-dots), radial-gradient(circle at 20% 0%, #2f8f6a 0, #1d6e47 40%, #0f2e22 100%); }
+.yilbasi .kn-board { box-shadow: 0 0 0 4px #d62f3a, 0 0 0 8px #fff, 0 10px 24px rgba(0,0,0,.35); }
+.yilbasi .kn-level { box-shadow: 0 5px 0 rgba(0,0,0,.3), inset 0 4px 0 #fff; border-top: 3px solid #d62f3a; }
+.yilbasi .kn-map-head h2::after { content: " ❄️"; }
