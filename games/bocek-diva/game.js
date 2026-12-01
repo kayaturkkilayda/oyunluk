@@ -232,17 +232,34 @@
   };
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
+  // Seslendirme: cihazdaki Türkçe seslerden Diva'ya kadın, Abi'ye erkek sesi seçer.
+  // Cihazda tek Türkçe ses varsa ikisini perdeyle ayırır (Diva ince, Abi kalın).
   function makeVoice(save) {
-    let tr = null;
-    const find = () => { if (!window.speechSynthesis) return null; if (!tr) tr = speechSynthesis.getVoices().find(v => /^tr/i.test(v.lang)) || null; return tr; };
-    if (window.speechSynthesis) { find(); try { speechSynthesis.addEventListener('voiceschanged', () => { tr = null; find(); }); } catch (e) { /* eski tarayıcı */ } }
+    const FEM = /yelda|filiz|seda|emel|zeynep|ayşe|ayse|elif|female|kad[ıi]n|google/i, MALE = /tolga|cem|ahmet|mehmet|emre|male|erkek/i;
+    let pick = null;
+    const find = () => {
+      if (!window.speechSynthesis) return null;
+      if (pick) return pick;
+      const all = speechSynthesis.getVoices().filter(v => /^tr/i.test(v.lang));
+      if (!all.length) return null;
+      const fem = all.find(v => FEM.test(v.name) && !/\bmale\b/i.test(v.name)) || null;
+      const male = all.find(v => MALE.test(v.name) && v !== fem) || null;
+      pick = {
+        diva: fem || all[0], divaPitch: fem ? 1.25 : 1.75,
+        abi: male || (fem ? all.find(v => v !== fem) : null) || all[0], abiPitch: male ? 0.85 : 0.5,
+      };
+      if (pick.abi === pick.diva) { pick.abiPitch = 0.5; pick.divaPitch = fem ? 1.2 : 1.6; }
+      return pick;
+    };
+    if (window.speechSynthesis) { find(); try { speechSynthesis.addEventListener('voiceschanged', () => { pick = null; find(); }); } catch (e) { /* eski tarayıcı */ } }
     return {
       speak(text, ch) {
         if (!save.voice || !window.speechSynthesis) return;
         if (speechSynthesis.pending) return;
         const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?'’-]/gu, ''));
-        u.lang = 'tr-TR'; const v = find(); if (v) u.voice = v;
-        u.pitch = ch ? 1.35 : 0.8; u.rate = ch ? 1.0 : 1.05; u.volume = 0.9;
+        u.lang = 'tr-TR'; const pk = find();
+        if (pk) { u.voice = ch ? pk.diva : pk.abi; u.pitch = ch ? pk.divaPitch : pk.abiPitch; } else u.pitch = ch ? 1.75 : 0.5;
+        u.rate = ch ? 1.02 : 0.95; u.volume = 0.95;
         try { speechSynthesis.speak(u); } catch (e) { /* yok */ }
       },
       stop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } },
