@@ -145,16 +145,17 @@
           </div>
           <button class="cb-tutcard" data-go="${TUT.id}"><span class="cb-tutico">🎓</span><span><b class="cb-display">Nasıl oynanır?</b><small>1 dakikalık adım adım eğitim bölümü${save.tutSeen ? ' · tamamlandı ✓' : ''}</small></span><span class="cb-tutgo">▶</span></button>
           <div class="cb-lang" role="group" aria-label="İpucu dili"><span>İpucu dili:</span>${LANGS.map(l => `<button data-lang="${l.id}" aria-pressed="${save.lang === l.id}" title="${l.long}">${l.name}</button>`).join('')}</div>
-          <div class="cb-tabs" role="group" aria-label="Zorluk">
-            ${tabs.map(x => { const list = inDiff(x.id), done = list.filter(L => rec(L).cleared).length; return `<button class="cb-tab${x.yb ? ' yb' : ''}" data-tab="${x.id}" aria-pressed="${x === d}">${x.name} <small>${done}/${list.length}</small></button>`; }).join('')}
-          </div>
+          ${[['Konulara göre', tabs.filter(x => !x.group)], ['Seviyeye göre (karışık)', tabs.filter(x => x.group === 'cefr')]].filter(g => g[1].length).map(([label, list]) => `
+          <div class="cb-tabs" role="group" aria-label="${label}"><span class="cb-tabs-label">${label}</span>
+            ${list.map(x => { const ls = inDiff(x.id), done = ls.filter(L => rec(L).cleared).length; return `<button class="cb-tab${x.yb ? ' yb' : ''}${x.group ? ' cefr' : ''}" data-tab="${x.id}" aria-pressed="${x === d}">${x.name} <small>${done}/${ls.length}</small></button>`; }).join('')}
+          </div>`).join('')}
           <p class="cb-diff-info">${d.info}</p>
           <div class="cb-levels">
             ${inDiff(d.id).map((L, i) => {
               const r = rec(L), open = unlocked(L), prog = save.prog[L.id];
               return `<button class="cb-level${d.yb ? ' yb' : ''}${prog && !r.cleared ? ' cur' : ''}" data-go="${L.id}" ${open ? '' : 'disabled'} aria-label="${esc(L.title)}${open ? '' : ', kilitli'}">
                 <span class="cb-level-emoji">${open ? L.emoji : '🔒'}</span>
-                <span class="cb-level-title cb-display">${i + 1}. ${esc(L.title)}</span>
+                <span class="cb-level-title cb-display">${d.group ? esc(d.name) + ' · ' + esc(L.title) : (i + 1) + '. ' + esc(L.title)}</span>
                 <span class="cb-stars">${starsHTML(r.stars || 0)}</span>
                 <span class="cb-level-sub">${L.words.length} kelime${r.bestTime ? ' · ⏱ ' + fmt(r.bestTime) : ''}</span>
               </button>`;
@@ -553,9 +554,9 @@
     category: 'bulmaca',
     isNew: true,
     short: `${COUNT} bulmaca, ${WORDS}+ kelime`,
-    tags: ['çengel bulmaca', 'crossword', 'ingilizce', 'english', 'kelime', 'dil öğren', 'bulmaca', 'mobil'],
-    heroFacts: [`${COUNT} bulmaca`, `${WORDS}+ İngilizce kelime`, 'Türkçe ve İngilizce ipuçları', 'Nasıl oynanır? eğitimi', 'Mobilde ekran klavyesi'],
-    description: `Cevapları İngilizce kelimeler olan çengel bulmacalar. Her kelimenin ipucu Türkçe ve İngilizce yazılır; istersen yalnız Türkçe ya da yalnız İngilizce ipucuyla oynayıp kendini zorlayabilirsin. Hayvanlar, renkler, okul, meslekler, uzay ve daha birçok konuda ${COUNT} bulmaca ve ${WORDS}'den fazla kelime var: Kolay, Orta ve Zor bölümlerin yanında 🎄 yılbaşı bulmacaları da seni bekliyor. Kesişen kelimeler harf paylaşır, böylece bilmediğin kelimeyi bile çözebilirsin. Her bulmacanın sonunda kelime listesini görüp tekrar edebilirsin.`,
+    tags: ['çengel bulmaca', 'crossword', 'ingilizce', 'a1', 'a2', 'b1', 'b2', 'english', 'kelime', 'dil öğren', 'bulmaca', 'mobil'],
+    heroFacts: [`${COUNT} bulmaca`, `${WORDS}+ İngilizce kelime`, 'A1–B2 seviyelerinde karışık bölümler', 'Türkçe ve İngilizce ipuçları', 'Nasıl oynanır? eğitimi', 'Mobilde ekran klavyesi'],
+    description: `Cevapları İngilizce kelimeler olan çengel bulmacalar. Her kelimenin ipucu Türkçe ve İngilizce yazılır; istersen yalnız Türkçe ya da yalnız İngilizce ipucuyla oynayıp kendini zorlayabilirsin. Hayvanlar, renkler, okul, meslekler, uzay ve daha birçok konuda ${COUNT} bulmaca ve ${WORDS}'den fazla kelime var: Konulara göre Kolay, Orta ve Zor bölümler, seviyene göre A1, A2, B1 ve B2 karışık kelime bölümleri ve 🎄 yılbaşı bulmacaları seni bekliyor. Kesişen kelimeler harf paylaşır, böylece bilmediğin kelimeyi bile çözebilirsin. Her bulmacanın sonunda kelime listesini görüp tekrar edebilirsin.`,
     howTo: [
       'İlk kez oynuyorsan "Nasıl oynanır?" eğitim bölümüyle başla.',
       'Bir kareye dokun: o kareden geçen kelime mavi olur ve ipucu klavyenin üstünde görünür.',
