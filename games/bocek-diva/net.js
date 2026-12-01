@@ -113,22 +113,48 @@
     });
   }
 
+  // ---------------------------------------------------------------- iki yolu birleştir
+  // Artifact sayfasında oda hem platform odasında hem PeerJS'te açılır; böylece biri artifact'ten,
+  // diğeri GitHub Pages'ten girse de buluşurlar. İlk mesaj hangi yoldan gelirse o yol kalır, diğeri kapanır.
+  function combo(list) {
+    const ev = emitter();
+    let chosen = null;
+    list.forEach(n => {
+      n.onMsg((o, from) => {
+        if (!chosen) { chosen = n; list.forEach(m => { if (m !== n) try { m.close(); } catch (e) { /* yok */ } }); }
+        if (chosen === n) ev._msg(o, from);
+      });
+      n.onLeave(from => { if (chosen === n) ev._leave(from); });
+    });
+    return Object.assign(ev, {
+      get kind() { return (chosen || list[0]).kind; },
+      send(o) { (chosen ? [chosen] : list).forEach(n => n.send(o)); },
+      close() { list.forEach(n => { try { n.close(); } catch (e) { /* yok */ } }); },
+    });
+  }
+
   // ---------------------------------------------------------------- dışa açılan
   async function host() {
-    const code = makeCode();
-    const r = await openRoom(code).catch(() => null);
-    if (r) return { code, net: r };
     for (let i = 0; i < 4; i++) {
-      const c = i ? makeCode() : code;
-      try { return { code: c, net: await peerHost(c) }; } catch (e) { if (!e.taken) throw e; }
+      const code = makeCode();
+      const [r, p] = await Promise.all([openRoom(code).catch(() => null), Promise.race([peerHost(code), timeout(7000, 'Bağlantı sunucusuna ulaşılamadı.')]).catch(e => e)]);
+      if (p instanceof Error && p.taken) { if (r) r.close(); continue; }
+      const nets = [r, p instanceof Error ? null : p].filter(Boolean);
+      if (nets.length) return { code, net: nets.length > 1 ? combo(nets) : nets[0] };
+      throw p;
     }
     throw new Error('Oda kurulamadı, tekrar dene.');
   }
   async function join(code) {
     code = cleanCode(code);
     const r = await openRoom(code).catch(() => null);
-    if (r) return { code, net: r };
-    return { code, net: await peerJoin(code) };
+    if (!r) return { code, net: await peerJoin(code) };
+    // platform odası her zaman "açılır" (boş olsa bile); PeerJS'i de dene, hangisinde ev sahibi varsa o kalır
+    const pj = peerJoin(code).catch(() => null);
+    const roomHeard = new Promise(res => r.onMsg(() => res('room')));
+    const first = await Promise.race([roomHeard, pj.then(p => p || 'none')]);
+    if (first === 'room' || first === 'none') { pj.then(p => p && p.close()); return { code, net: r }; }
+    return { code, net: combo([first, r]) };
   }
 
   window.BocekDivaNet = { host, join, cleanCode };
