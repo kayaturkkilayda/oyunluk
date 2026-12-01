@@ -269,9 +269,20 @@
       if (sigh) { rate -= 0.25; pitch -= 0.1; }
       return { pitch: Math.max(0.1, Math.min(2, pitch)), rate: Math.max(0.6, Math.min(1.8, rate)), volume };
     }
+    // Hazır ses dosyası varsa onu çal: Abi kalın erkek, Diva ince kadın sesi; ünlemlerde bağırırlar.
+    const FILES = window.BocekDivaSes || {}, BASE = 'games/bocek-diva/ses/';
+    let cur = null;
     return {
       speak(text, ch) {
-        if (!save.voice || !window.speechSynthesis) return;
+        if (!save.voice) return;
+        const f = FILES[ch + '|' + text];
+        if (f) {
+          try { if (cur && !cur.ended) cur.pause(); } catch (e) { /* yok */ }
+          cur = new Audio(BASE + f); cur.volume = 1;
+          cur.play().catch(() => {});
+          return;
+        }
+        if (!window.speechSynthesis) return;
         const clean = text.replace(/[^\p{L}\p{N}\s.,!?'’…-]/gu, '').replace(/(\p{L})\1{3,}/gu, '$1$1$1').trim();
         if (!clean || queued > 4) return;
         const pk = find();
@@ -284,7 +295,7 @@
           try { speechSynthesis.speak(u); } catch (e) { queued = Math.max(0, queued - 1); }
         });
       },
-      stop() { queued = 0; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } },
+      stop() { queued = 0; try { if (cur) cur.pause(); window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } },
     };
   }
 
