@@ -217,7 +217,7 @@
 
   // ---------------------------------------------------------------- replikler
   const LINES = {
-    glass: [[1, 'Laaaaaa! ♪'], [1, 'Ben divayım! ♪'], [1, 'Cam mı? Hangi cam?']],
+    glass: [[1, 'Laaaaaa! ♪'], [1, 'Ben divayım! ♪'], [1, 'Cam mı? Hangi cam?'], [1, 'Uuuuu! Divaaa geldi, yeah! ♪'], [1, 'Ben bir yıldızııım, ışıl ışııl! ♪'], [1, 'Cam da benim, sahne de benim, oh yeah! ♪']],
     glassReply: [0, 'Ha iyi şey diva!'],
     plate: [[0, 'Tutuyorum abi, geç!'], [1, 'Bir diva beklemez ama tamam, geç.']],
     lever: [[0, 'Gözüm, şuraları bir aydınlat hele!'], [1, 'Kolu da ben çevirdim, divayım ben.']],
@@ -842,7 +842,7 @@
     const persist = () => api.store.set(KEY, save);
     const rec = L => save.levels[L.id] || {};
     const normal = LEVELS.filter(L => !L.yb && !L.tut);
-    const unlocked = L => L.yb || L.tut || normal.indexOf(L) === 0 || !!rec(normal[normal.indexOf(L) - 1]).cleared;
+    const unlocked = L => L.yb || L.tut || L.free || normal.indexOf(L) === 0 || !!rec(normal[normal.indexOf(L) - 1]).cleared;
     const audio = makeAudio();
     const sfx = (n, a) => { if (save.sound) try { audio[n](a); } catch (e) { /* ses yok */ } };
     const music = withFileMusic(makeMusic(audio));
