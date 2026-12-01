@@ -99,3 +99,12 @@
 .ad-levels + .ad-group { margin-top: 22px; }
 .ad-level.yb { box-shadow: 0 0 0 3px #d62f3a, 0 6px 0 rgba(0,0,0,.18); }
 .ad-level.yb .ad-level-title { color: #b3242f; }
+
+/* konuşan karakterler (Böcekli Hamam) */
+.ad-say { position: absolute; left: 12px; bottom: 12px; max-width: min(430px, calc(100% - 100px)); display: flex; align-items: flex-end; gap: 6px; z-index: 4; pointer-events: none; opacity: 0; transform: translateY(14px); transition: opacity .2s ease, transform .2s ease; }
+.ad-say.show { opacity: 1; transform: none; }
+.ad-say canvas { position: static; inset: auto; width: 72px; height: 72px; flex: none; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #bfe9f2, #1f6f86); border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+.ad-say.diva canvas { background: radial-gradient(circle at 40% 35%, #ffd6ec, #c4157a); }
+.ad-say p { margin: 0 0 14px; white-space: normal; text-align: left; min-width: 0; background: #fff; color: #3a1806; border: 3px solid #3a1806; border-radius: 18px 18px 18px 4px; padding: 8px 12px; font-weight: 800; font-size: .95rem; line-height: 1.25; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+.ad-say b { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #1f6f86; }
+.ad-say.diva b { color: #c4157a; }
