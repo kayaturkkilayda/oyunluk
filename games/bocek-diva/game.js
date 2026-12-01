@@ -358,7 +358,8 @@
           cur.play().catch(() => {});
           return;
         }
-        if (!window.speechSynthesis) return;
+        // Hazır sesi olmayan replik sadece balonda yazı olarak görünür (robot ses yok).
+        if (Object.keys(FILES).length || !window.speechSynthesis) return;
         const clean = text.replace(/[^\p{L}\p{N}\s.,!?'’…-]/gu, '').replace(/(\p{L})\1{3,}/gu, '$1$1$1').trim();
         if (!clean || queued > 4) return;
         const pk = find();
