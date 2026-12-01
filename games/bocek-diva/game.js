@@ -354,7 +354,6 @@
         const f = FILES[ch + '|' + text];
         if (f) {
           try { if (cur && !cur.ended) cur.pause(); } catch (e) { /* yok */ }
-          if (scenic.speak(BASE + f, opt || {})) return;
           cur = new Audio(BASE + f); cur.volume = 1;
           cur.play().catch(() => {});
           return;
