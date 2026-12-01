@@ -72,3 +72,12 @@ Tuval kullanan oyunlar sahneyi çizerken `Portal.xmas.on` ise `Portal.xmas.paint
 ### Yılbaşı bölümleri
 
 Bölüm kaydında `yb: true` olan bölümler baştan açıktır ve haritada en üstte "🎄 Yılbaşı" başlığı altında görünür (Ada Dedektifi: `winter` sahnesi, Farkı Bul: `ybsalon`/`ybmeydan`, Sudoku: `yilbasi` zorluğu, Düzenle: `games/duzenle/yilbasi.js`, art.js'e dokunmadan bölüm ekler).
+
+## Hamam Böceği ile Diva
+
+`games/bocek-diva/`: iki kişilik ortak bulmaca-platform oyunu. `levels.js` bölümler (32×18 karakter haritası, harf açıklamaları dosyanın başında), `net.js` çevrimiçi bağlantı, `game.js` oyun.
+
+- Modlar: **Aynı cihazda** (Böcek WASD, Diva ok tuşları; telefonda iki taraflı ekran tuşları) ve oda koduyla **çevrimiçi**.
+- Çevrimiçi: odayı kuran 4 harfli kod alır, öbürü kodu yazıp katılır. Claude artifact sayfasında platformun `room` yeteneği kullanılır (sayfa `capabilities: {room: {}}` ile yayınlanmalı, arkadaşın sayfaya erişimi olmalı). Başka yerlerde (GitHub Pages) PeerJS ile tarayıcıdan tarayıcıya WebRTC bağlantısı kurulur; kod herkese açık PeerJS sunucusunda ev sahibinin kimliği olur.
+- Odayı kuran taraf dünyanın sahibidir (düğmeler, kapılar, camlar, toplananlar, ölüm/bitiş); katılan sadece kendi karakterini yürütüp olayları yollar.
+- Yeni bölümden sonra `node tools/check-bocek-diva.js` ile haritayı denetleyin. Test için adrese `?bddebug` eklenirse durum `window.__bd` olarak açılır.

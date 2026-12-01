@@ -1,0 +1,12 @@
+const fs = require('fs');
+const src = fs.readFileSync(process.argv[2] + '/games/bocek-diva/game.js', 'utf8');
+const m = src.match(/const LINES = (\{[\s\S]*?\n  \});/);
+const LINES = eval('(' + m[1] + ')');
+global.window = {}; require(process.argv[2] + '/games/bocek-diva/levels.js');
+const out = new Map();
+const add = (ch, t) => out.set(ch + '|' + t, { ch, text: t });
+const walk = v => { if (Array.isArray(v) && typeof v[0] === 'number') add(v[0], v[1]); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+walk(LINES);
+window.BocekDivaData.LEVELS.forEach(L => (L.say || []).forEach(([ch, t]) => add(ch, t)));
+add(1, 'Sesim açıldı, ben divayım!');
+console.log(JSON.stringify([...out.values()], null, 1));
