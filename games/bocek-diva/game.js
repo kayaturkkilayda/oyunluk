@@ -337,6 +337,50 @@
     shine(c, x - rx * 0.35, y - ry * 0.35, rx * 0.3, ry * 0.25, -0.3, 0.5);
   }
 
+  // Akımdaki çizgi film tarzı kafa: yassı oval kafa, kocaman parlak gözler, gülen ağız, minik çeneler.
+  function cartoonHead(c, x, y, r, o, t) {
+    const rx = r * 1.18, ry = r * 0.92;
+    antennae(c, x - 1, y - ry + 0.5, t, r * 2.6, r * 1.1);
+    const g = c.createRadialGradient(x - rx * 0.35, y - ry * 0.45, 0.4, x, y, rx * 1.2);
+    g.addColorStop(0, o.light); g.addColorStop(0.6, o.dark); g.addColorStop(1, '#1e0b03');
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill();
+    shine(c, x - rx * 0.4, y - ry * 0.55, rx * 0.35, ry * 0.18, -0.25, 0.5);
+    // gözler (biri öne bakan yüze göre hafif sağda: karakter yürüdüğü yöne bakar)
+    const er = r * 0.46, ey = y - ry * 0.12, ex = [x - er * 0.55, x + er * 1.45];
+    ex.forEach((exx, k) => {
+      const rr = er * (k ? 0.92 : 1);
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(exx, ey, rr, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(40,15,4,.55)'; c.lineWidth = 0.35; c.stroke();
+      const ig = c.createRadialGradient(exx + rr * 0.3, ey, 0.1, exx + rr * 0.25, ey + rr * 0.05, rr * 0.62);
+      ig.addColorStop(0, o.iris2 || '#ffcf6a'); ig.addColorStop(1, o.iris);
+      c.fillStyle = ig; c.beginPath(); c.arc(exx + rr * 0.25, ey + rr * 0.05, rr * 0.6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#120802'; c.beginPath(); c.arc(exx + rr * 0.3, ey + rr * 0.05, rr * 0.32, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(exx + rr * 0.05, ey - rr * 0.3, rr * 0.2, 0, Math.PI * 2); c.fill();
+      if (o.lids) { c.fillStyle = o.dark; c.beginPath(); c.ellipse(exx, ey - rr * 0.35, rr * 1.05, rr * 0.75, 0, Math.PI, 0); c.fill(); }
+      if (o.lashes) { c.strokeStyle = '#111'; c.lineWidth = 0.45; for (let q = 0; q < 3; q++) { const a = -Math.PI * (0.62 - q * 0.15); c.beginPath(); c.moveTo(exx + Math.cos(a) * rr, ey + Math.sin(a) * rr); c.lineTo(exx + Math.cos(a) * rr * 1.45, ey + Math.sin(a) * rr * 1.45); c.stroke(); } }
+      if (o.glasses) { c.strokeStyle = '#d9a63a'; c.lineWidth = 0.45; c.beginPath(); c.arc(exx + rr * 0.1, ey + rr * 0.35, rr * 0.75, 0, Math.PI * 2); c.stroke(); }
+    });
+    // kaşlar
+    if (o.brow) { c.strokeStyle = '#140802'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(ex[0] - er * 0.8, ey - er * 1.25 + o.brow); c.lineTo(ex[0] + er * 0.6, ey - er * 1.1); c.moveTo(ex[1] - er * 0.5, ey - er * 1.05); c.lineTo(ex[1] + er * 0.9, ey - er * 1.2 + o.brow); c.stroke(); }
+    // ağız ve minik çeneler
+    const mx = x + r * 0.35, my = y + ry * 0.5, mw = r * 0.55;
+    const open = o.talk || 0;
+    c.fillStyle = '#4a0f0f';
+    c.beginPath(); c.moveTo(mx - mw, my - 0.3); c.quadraticCurveTo(mx, my + 1.2 + open * r * 0.45, mx + mw, my - 0.3); c.quadraticCurveTo(mx, my + 0.4, mx - mw, my - 0.3); c.fill();
+    if (o.lips) { c.strokeStyle = o.lips; c.lineWidth = 0.8; c.beginPath(); c.moveTo(mx - mw, my - 0.3); c.quadraticCurveTo(mx, my + 1.2 + open * r * 0.45, mx + mw, my - 0.3); c.stroke(); }
+    c.fillStyle = '#f3e3c8';
+    c.beginPath(); c.moveTo(mx - mw * 0.75, my); c.lineTo(mx - mw * 0.55, my + 1.3); c.lineTo(mx - mw * 0.35, my + 0.1); c.fill();
+    c.beginPath(); c.moveTo(mx + mw * 0.35, my + 0.1); c.lineTo(mx + mw * 0.55, my + 1.3); c.lineTo(mx + mw * 0.75, my); c.fill();
+    if (o.mustache) { c.fillStyle = '#120603'; c.beginPath(); c.moveTo(mx - mw * 1.2, my - 0.2); c.quadraticCurveTo(mx, my - 2.2, mx + mw * 1.2, my - 0.2); c.quadraticCurveTo(mx + mw * 1.3, my + 0.8, mx + mw * 0.6, my + 0.2); c.quadraticCurveTo(mx, my - 0.8, mx - mw * 0.6, my + 0.2); c.quadraticCurveTo(mx - mw * 1.3, my + 0.8, mx - mw * 1.2, my - 0.2); c.fill(); }
+  }
+  function slippers(c, step, col, fluffy) {
+    [-1, 1].forEach(sd => {
+      const x = sd * (3.4 + step * 2.6 * sd);
+      c.fillStyle = col; c.beginPath(); c.ellipse(x + 1, -1.2, 3.4, 1.7, 0, 0, Math.PI * 2); c.fill();
+      if (fluffy) { c.fillStyle = 'rgba(255,255,255,.35)'; for (let q = 0; q < 4; q++) { c.beginPath(); c.arc(x - 1.5 + q * 1.4, -2.4 + (q % 2) * 0.4, 0.8, 0, Math.PI * 2); c.fill(); } }
+    });
+  }
+
   // Atletli Abi: dik duran böcek, beyaz kaşkorse atlet, altın zincir, kalın bıyık, el kol hareketi.
   // Tavan alçaksa (çatlaklar) ya da duvara tırmanırken dört ayak üstüne iner.
   function drawRoach(c, p, t, xm) {
@@ -354,8 +398,9 @@
     // katlanmış kanatlar (arkada)
     wings(c, -4.2, -13, 10);
     // arka bacaklar
-    spikyLeg(c, [[-2.5, -8], [-5 - step * 2, -4], [-3.5 - step * 3, 0]], 1.6);
-    spikyLeg(c, [[2.5, -8], [5 + step * 2, -4], [3.5 + step * 3, 0]], 1.6);
+    spikyLeg(c, [[-2.5, -8], [-5 - step * 2, -4], [-3.5 - step * 3, -1]], 1.6);
+    spikyLeg(c, [[2.5, -8], [5 + step * 2, -4], [3.5 + step * 3, -1]], 1.6);
+    slippers(c, step, '#8d8f93', true);
     // karın (segmentli)
     glossBody(c, 0, -11, 6.5, 7.5, '#c06a2e', '#5e2a0e');
     c.strokeStyle = 'rgba(255,200,150,.35)'; c.lineWidth = 0.6;
@@ -382,27 +427,11 @@
     spikyLeg(c, [[-4.5, -20], [-8, -16], [-5.5, -12.5]], 1.3);
     const wave = Math.sin(t * (p.talk ? 9 : 2.5)) * (p.talk ? 4 : 1.2);
     spikyLeg(c, [[4.5, -20], [8.5, -18], [11, -22 - wave]], 1.3);
-    // baş
-    glossBody(c, 2.5, -26, 4.6, 4.1, '#7a3a14', '#2e1305');
-    shine(c, 1, -28, 1.6, 0.9, -0.4, 0.45);
-    antennae(c, 3, -29.5, t, 13, 5);
-    // ağız uzantıları
-    c.strokeStyle = '#2b1206'; c.lineWidth = 0.7;
-    c.beginPath(); c.moveTo(5.5, -23); c.lineTo(7.5, -21.2 + talk); c.moveTo(4.5, -22.8); c.lineTo(5.6, -20.6 + talk); c.stroke();
-    // gözler: iri, yarı kapalı, umursamaz bakış
-    c.fillStyle = '#fff';
-    c.beginPath(); c.ellipse(3.3, -27, 1.9, 2.1, 0, 0, Math.PI * 2); c.ellipse(6.3, -26.7, 1.6, 1.9, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#3a2208'; c.beginPath(); c.arc(4, -26.6, 1.1, 0, Math.PI * 2); c.arc(6.9, -26.3, 0.95, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#000'; c.beginPath(); c.arc(4.1, -26.5, 0.5, 0, Math.PI * 2); c.arc(7, -26.2, 0.45, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#4a1f08'; c.beginPath(); c.ellipse(3.3, -28.4, 2.1, 1.3, 0, Math.PI, 0); c.ellipse(6.3, -28, 1.8, 1.2, 0, Math.PI, 0); c.fill(); // göz kapakları
-    c.strokeStyle = '#140802'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(1.3, -29.6); c.lineTo(5, -29.2); c.moveTo(5.3, -29); c.lineTo(8, -28.8); c.stroke(); // kaşlar
-    // kalın bıyık ve ağız
-    c.fillStyle = '#120603';
-    c.beginPath(); c.moveTo(3.2, -24.4); c.quadraticCurveTo(5.8, -25.6, 8.4, -24.2); c.quadraticCurveTo(8.8, -23, 7.6, -23.2); c.quadraticCurveTo(5.8, -24.1, 3.6, -23.3); c.closePath(); c.fill();
-    if (talk > 0.3) { c.fillStyle = '#5a1010'; c.beginPath(); c.ellipse(6, -22.6, 1.1, talk * 0.9, 0, 0, Math.PI * 2); c.fill(); }
+    // baş: kocaman parlak gözler, kalın bıyık, gülen ağız
+    cartoonHead(c, 2, -27.5, 5.6, { light: '#8a4a1e', dark: '#3a1806', iris: '#9a5a12', iris2: '#ffcf6a', mustache: true, brow: -0.6, talk }, t);
     if (xm) {
-      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(-1.5, -29.5); c.lineTo(7, -30.5); c.lineTo(-3, -37.5); c.closePath(); c.fill();
-      c.fillStyle = '#fff'; c.fillRect(-2, -30.8, 9.5, 2); c.beginPath(); c.arc(-3, -37.5, 1.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(-3, -31.5); c.lineTo(7.5, -32.5); c.lineTo(-4, -40); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-3.5, -33, 11.5, 2.2); c.beginPath(); c.arc(-4, -40, 1.6, 0, Math.PI * 2); c.fill();
     }
     c.restore();
   }
@@ -482,9 +511,7 @@
     // arka ayaklar ve topuklular
     spikyLeg(c, [[-2.5, -9], [-3.5 - step * 2, -5], [-3 - step * 2.5, -1.5]], 1.8);
     spikyLeg(c, [[2.5, -9], [3.5 + step * 2, -5], [3 + step * 2.5, -1.5]], 1.8);
-    c.fillStyle = '#ff2f8f';
-    c.beginPath(); c.moveTo(-6 - step * 2.5, 0); c.lineTo(-1 - step * 2.5, 0); c.lineTo(-1.5 - step * 2.5, -2.5); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(1 + step * 2.5, 0); c.lineTo(6 + step * 2.5, 0); c.lineTo(5.5 + step * 2.5, -2.5); c.closePath(); c.fill();
+    slippers(c, step, '#ff8fc4', true);
     // gövde
     glossBody(c, 0, -21, 7.5, 14, '#c06a2e', '#5e2a0e');
     // elbise
@@ -516,27 +543,13 @@
       const w = p.talk ? Math.sin(t * 8) * 3 : 0;
       spikyLeg(c, [[5, -31], [9, -27 - w], [7, -23 - w * 1.5]], 1.4);
     }
-    // baş
-    glossBody(c, 1.5, -40, 6.2, 5.6, '#8a4418', '#341506');
-    shine(c, -0.5, -42.5, 2, 1.1, -0.4, 0.5);
-    antennae(c, 1, -45, t, 15, 6);
-    // fiyonk
+    // baş: kocaman parlak gözler, uzun kirpikler, rujlu gülüş, fiyonk
+    cartoonHead(c, 1.5, -40.5, 6.4, { light: '#c0662c', dark: '#5e2a0e', iris: '#6b4a1a', iris2: '#d9b36a', lashes: true, lips: '#e0245e', talk }, t);
     c.fillStyle = xm ? '#2fa86b' : '#ff4fb0';
-    c.beginPath(); c.moveTo(-1, -45.5); c.lineTo(-5, -48.5); c.lineTo(-5, -42.5); c.closePath(); c.moveTo(-1, -45.5); c.lineTo(3, -48.5); c.lineTo(3, -42.5); c.closePath(); c.fill();
-    // gözler, mavi far, kirpikler, ruj
-    c.fillStyle = '#8fd0ff'; c.beginPath(); c.ellipse(3.4, -42.6, 2.6, 1.6, 0, Math.PI, 0); c.ellipse(6.9, -42.2, 2.2, 1.5, 0, Math.PI, 0); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(3.4, -41, 2.3, 2.6, 0, 0, Math.PI * 2); c.ellipse(6.9, -40.6, 1.9, 2.3, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#5a2e0a'; c.beginPath(); c.arc(4, -40.6, 1.35, 0, Math.PI * 2); c.arc(7.4, -40.2, 1.15, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#000'; c.beginPath(); c.arc(4.1, -40.5, 0.65, 0, Math.PI * 2); c.arc(7.5, -40.1, 0.55, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(3.6, -41.3, 0.4, 0, Math.PI * 2); c.arc(7, -40.9, 0.35, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#111'; c.lineWidth = 0.75;
-    [[1.6, -43.3], [3, -43.9], [4.5, -43.6], [5.9, -43], [7.3, -42.9], [8.6, -42.4]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y + 0.9); c.lineTo(x - 0.7, y - 1); c.stroke(); });
-    c.fillStyle = '#e0245e';
-    if (talk > 0.25) { c.beginPath(); c.ellipse(5.6, -36.5, 1.5, 0.8 + talk, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#5a0f22'; c.beginPath(); c.ellipse(5.6, -36.4, 0.8, talk * 0.7, 0, 0, Math.PI * 2); c.fill(); }
-    else { c.beginPath(); c.ellipse(5.6, -36.6, 1.7, 0.95, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(4.8, -37.2, 1.2, 0.4); }
+    c.beginPath(); c.moveTo(-3, -46); c.lineTo(-7, -49); c.lineTo(-7, -43); c.closePath(); c.moveTo(-3, -46); c.lineTo(1, -49); c.lineTo(1, -43); c.closePath(); c.fill();
     if (xm) {
-      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(-5, -44.5); c.lineTo(7, -46.5); c.lineTo(-8, -55); c.closePath(); c.fill();
-      c.fillStyle = '#fff'; c.fillRect(-6, -46.5, 13, 2.6); c.beginPath(); c.arc(-8, -55, 2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(-5.5, -45.5); c.lineTo(8, -47.5); c.lineTo(-8, -57); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-6.5, -47.5, 15, 2.6); c.beginPath(); c.arc(-8, -57, 2, 0, Math.PI * 2); c.fill();
     }
     c.restore();
   }
@@ -1659,8 +1672,8 @@
         bgp.addColorStop(0, p.ch ? '#ffd6ec' : '#f3e2c4'); bgp.addColorStop(1, p.ch ? '#e889bd' : '#b98a55');
         c.fillStyle = bgp; c.fillRect(pcx - PR / 2, pcy - PR / 2, PR, PR);
         const fp = { x: -8, y: 0, w: 16, h: 0, face: 1, vx: 0, sing: 0, ground: true, talk: true };
-        if (p.ch) { c.translate(pcx - 3 * 2.1, pcy + 38 * 2.1); c.scale(2.1, 2.1); fp.y = -42; fp.h = 42; drawDiva(c, fp, now / 1000, g.xm); }
-        else { c.translate(pcx - 3 * 2.1, pcy + 23.5 * 2.1); c.scale(2.1, 2.1); fp.x = -9; fp.y = -11; fp.w = 18; fp.h = 11; drawRoach(c, fp, now / 1000, g.xm); }
+        if (p.ch) { c.translate(pcx - 3 * 2.0, pcy + 39.5 * 2.0); c.scale(2.0, 2.0); fp.y = -42; fp.h = 42; drawDiva(c, fp, now / 1000, g.xm); }
+        else { c.translate(pcx - 3.5 * 2.2, pcy + 26.5 * 2.2); c.scale(2.2, 2.2); fp.x = -9; fp.y = -11; fp.w = 18; fp.h = 11; drawRoach(c, fp, now / 1000, g.xm); }
         c.restore();
         c.strokeStyle = p.ch ? '#ff4fb0' : '#8a4b22'; c.lineWidth = 2; c.beginPath(); c.arc(pcx, pcy, PR / 2, 0, Math.PI * 2); c.stroke();
         c.fillStyle = '#2a2230'; c.textAlign = 'left'; c.textBaseline = 'top';
