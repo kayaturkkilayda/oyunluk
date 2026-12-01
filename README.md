@@ -1,6 +1,6 @@
 # Oyunluk — oyun sitesi
 
-Tarayıcıda, indirmeden oynanan oyunlar: **Ada Dedektifi** (ada temalı saklı nesne oyunu, 20 bölüm, 780+ eşya) **Farkı Bul** (iki resim, 7 fark, 10 bölüm) ve **Sudoku** (4 zorluk, 48 bulmaca).
+Tarayıcıda, indirmeden oynanan oyunlar: **Ada Dedektifi** (ada temalı saklı nesne oyunu, 25 bölüm, 980+ eşya) **Farkı Bul** (iki resim, 7 fark, 10 bölüm) ve **Sudoku** (4 zorluk, 48 bulmaca).
 
 Sade HTML + CSS + JavaScript. Derleme aracı, framework veya sunucu kodu yok.
 
@@ -35,6 +35,9 @@ Portal.register({
 
 ## Ada Dedektifi'ne bölüm eklemek
 `games/ada-dedektifi/game.js` içinde `LEVELS` dizisine yeni kayıt (ad, zorluk, boyut, aranacak eşyalar, şaşırtmaca eşyalar) ve `PAINTERS` içine sahneyi çizen bir fonksiyon ekle.
+- `yeni: true` olan bölümler haritada "✨ Yeni bölümler" başlığı altında kendi zincirini kurar: ilki baştan açık, diğerleri sırayla açılır.
+- `keepOut: [[x0, y0, x1, y1], ...]` sahneye çizilen karakterlerin üstüne eşya konmasını engeller.
+- `say: { '🪳': [[0, 'replik'], ...], start: [...], done: [...] }` bulununca konuşan karakterler (0 = Atletli Abi, 1 = Diva). Replik `games/bocek-diva/ses.js` içinde varsa o ses dosyası çalar.
 
 ## Farkı Bul'a bölüm eklemek
 `games/farki-bul/game.js` içinde `SCENES` nesnesine sahneyi kuran bir fonksiyon (arka plan + nesne listesi) ve `LEVELS` dizisine bir kayıt (ad, zorluk, sahne, seed, en küçük fark boyutu, 3 yıldız süresi) ekleyin. 7 fark sahnedeki nesnelerden otomatik seçilir; `seed` değiştirmek farklı farklar üretir.
