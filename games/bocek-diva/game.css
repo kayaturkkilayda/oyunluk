@@ -114,7 +114,7 @@
 .bd-title { color: #fff; background: rgba(15,52,66,.78); padding: 7px 12px; border-radius: 11px; font-size: 1rem; white-space: nowrap; }
 .bd-stat { background: rgba(15,52,66,.78); color: #fff; padding: 7px 10px; border-radius: 11px; font-weight: 800; font-size: .85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bd-stat[data-s="time"] { margin-left: auto; }
-.bd-sign { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); background: rgba(255,248,238,.96); color: var(--bd-ink); border-radius: 14px; padding: 10px 14px; font-weight: 700; font-size: .95rem; line-height: 1.4; box-shadow: 0 5px 0 rgba(0,0,0,.2); z-index: 4; pointer-events: none; border: 3px solid var(--bd-gold); }
+.bd-sign { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); width: min(480px, calc(100% - 24px)); background: rgba(255,248,238,.92); color: var(--bd-ink); border-radius: 14px; padding: 10px 14px; font-weight: 700; font-size: .95rem; line-height: 1.4; box-shadow: 0 5px 0 rgba(0,0,0,.2); z-index: 4; pointer-events: none; border: 3px solid var(--bd-gold); }
 .bd-sign[hidden] { display: none; }
 .bd-toast { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); background: rgba(42,34,48,.92); color: #fff; padding: 12px 18px; border-radius: 14px; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.2rem; z-index: 5; pointer-events: none; text-align: center; max-width: calc(100% - 24px); }
 .bd-toast[hidden] { display: none; }
@@ -140,7 +140,7 @@
 @container (max-width: 520px) {
   .bd-title { display: none; }
   .bd-stat { padding: 6px 8px; font-size: .78rem; }
-  .bd-sign { top: 50px; font-size: .85rem; }
+  .bd-sign { top: 50px; font-size: .8rem; }
 }
 
 /* yılbaşı */

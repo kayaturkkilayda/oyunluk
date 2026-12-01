@@ -1773,6 +1773,8 @@
       if (best >= 0) { if (g.signShown !== best) { g.signShown = best; showSign('💡 ' + g.lv.signs[best][2]); } }
       else if (g.signShown >= 0 && performance.now() > g.tipUntil) { g.signShown = -1; showSign(null); }
       else if (g.signShown === -1 && g.tipUntil && performance.now() > g.tipUntil) { g.tipUntil = 0; showSign(null); }
+      // açılış ipucu: oyuncular yürümeye başlayınca 2,5 sn sonra çekilir, sahneyi kapatmasın
+      if (g.signShown === -1 && g.tipUntil && g.pl.some(q => Math.abs(q.vx || 0) > 1) && performance.now() > g.tipUntil - 4500) { g.tipUntil = 0; showSign(null); }
     }
 
     // ================================================================ çizim
@@ -1918,6 +1920,27 @@
         c.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? 2.6 : 6; c.lineTo(x + w / 2 + Math.cos(a) * rr, y + 13 + Math.sin(a) * rr); } c.fill();
         c.fillStyle = '#8a1f5b'; c.beginPath(); c.arc(x + w - 7, y + h * 0.6, 1.8, 0, Math.PI * 2); c.fill();
         for (let k = 0; k < 6; k++) { const on2 = (Math.floor(time * 4) + k) % 2; c.fillStyle = on2 ? '#fff6b0' : '#e0b84a'; c.beginPath(); c.arc(x + 1 + (k % 2) * (w - 2), y + 6 + Math.floor(k / 2) * 16, 1.6, 0, Math.PI * 2); c.fill(); }
+      }
+
+      // yol gösterici: yapılmamış işlerin üstünde zıplayan ok ve kısa yazı
+      if (save.guide !== false) {
+        const tag = (x, y, txt, col) => {
+          const b = Math.sin(time * 4 + x * 0.05) * 3, yy = y - 8 + b;
+          c.font = 'bold 9px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          const w = c.measureText(txt).width + 10;
+          c.fillStyle = 'rgba(255,255,255,.93)'; c.strokeStyle = col; c.lineWidth = 1.5;
+          c.beginPath(); if (c.roundRect) c.roundRect(x - w / 2, yy - 20, w, 13, 6); else c.rect(x - w / 2, yy - 20, w, 13); c.fill(); c.stroke();
+          c.fillStyle = '#2a1a10'; c.fillText(txt, x, yy - 13.5);
+          c.fillStyle = col; c.beginPath(); c.moveTo(x - 5, yy - 6); c.lineTo(x + 5, yy - 6); c.lineTo(x, yy); c.fill();
+        };
+        lv.trig.forEach(tr => {
+          if (tr.on) return;
+          const cc = tr.cells[0], x = cc.c * T + T / 2, y = cc.r * T + 4, col = TRIG_COL[tr.id] || '#c9a227';
+          tag(x, y, tr.type === 'mic' ? '💅 Şarkı söyle' : tr.type === 'plate' ? 'Üstünde dur' : 'Kolu çek', col);
+        });
+        lv.glass.forEach(gl => { if (gl.broken) return; const cc = gl.cells[Math.floor(gl.cells.length / 2)]; tag(cc.c * T + T / 2, cc.r * T + 18, '💅 Şarkıyla kır', '#5fb8e8'); });
+        if (!pr.atExit) tag(lv.exit.R.c * T + 12, lv.exit.R.r * T - 2, '🪳 Abi çıkışı', '#8a5a2b');
+        if (!pd.atExit) tag(lv.exit.D.c * T + 12, (lv.exit.D.r - 1) * T - 2, '💅 Diva kapısı', '#ff6ab3');
       }
 
       // toplanacaklar
