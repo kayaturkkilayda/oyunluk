@@ -2,23 +2,25 @@
  * Hamam Böceği ile Diva — bölümler.
  * Her bölüm 32×18 karelik bir haritadır. Harita karakterleri:
  *   #  duvar / zemin                 -  ince raf (alttan geçilir, üstüne basılır)
- *   p  böcek ilacı (Böcek'e zararlı)  m  çamur (Diva'ya zararlı)
+ *   p  böcek ilacı (Abi'ye zararlı)  m  çamur (Diva'ya zararlı)
  *   s  buhar ızgarası (aralıklarla buhar püskürür, ikisine de zararlı)
  *   G  cam (Diva'nın yüksek notası kırar)
  *   a–f  tetikleyici (türü `trig` içinde: plate = basınç düğmesi, lever = kol, mic = mikrofon)
  *   A, B, C, E, F  aynı harfli (d harfini kullanmayın: D Diva'nın kapısı) tetikleyiciye bağlı kapı. `lift` içinde yazılıysa asansör (kaç kare kayacağı),
  *        `inv` içinde yazılıysa köprü (tetikleyici açıkken belirir).
- *   1  Böcek'in başlangıcı   2  Diva'nın başlangıcı
- *   R  Böcek'in çıkış deliği D  Diva'nın yıldızlı kapısı
- *   k  ekmek kırıntısı (Böcek toplar)  n  nota (Diva toplar)
- * Tabelalar (`signs`) ve ipucu (`tip`) sadece yazı içindir.
+ *   1  Abi'nin başlangıcı    2  Diva'nın başlangıcı
+ *   R  Abi'nin çıkış deliği  D  Diva'nın yıldızlı kapısı
+ *   k  ekmek kırıntısı (Abi toplar)  n  nota (Diva toplar)
+ * Tabelalar (`signs`), ipucu (`tip`) ve açılış replikleri (`say`: [[0 Abi | 1 Diva, metin], ...]) sadece yazı içindir.
+ * `theme` arka planı seçer: lavabo, bakkal, hastane, otobus, hamam, gala.
  * Yeni bölüm ekleyince `node tools/check-bocek-diva.js` ile haritayı denetleyin.
  */
 (function () {
   'use strict';
   const LEVELS = [
     {
-      id: 'egitim', title: 'Nasıl oynanır?', diff: 'Eğitim', tut: true, target: 240,
+      id: 'egitim', title: 'Nasıl oynanır?', diff: 'Eğitim · Lavabo altı', tut: true, target: 240, theme: 'lavabo',
+      say: [[0, 'Böceğiz abi, makarayız di mi abi?'], [1, 'Makarayız da konserime geç kalmayalım. Ben divayım!']],
       map: [
         '################################',
         '#.................#............#',
@@ -41,18 +43,19 @@
       ],
       trig: { a: 'plate', b: 'lever' },
       signs: [
-        [3, 16, 'Merhaba! Diva\'nın konseri tarihi hamamda. İkiniz de yürüyüp zıplayabilirsiniz: önce şu basamağın üstünden atlayın.'],
-        [9, 16, 'Mor böcek ilacı Böcek\'e, kahverengi çamur Diva\'ya zararlı. Dokunan olursa bölüm baştan başlar. Öbürü üstünden rahatça yürür!'],
+        [3, 16, 'Lavabo altına hoş geldiniz! Kirası üç ekmek kırıntısı, depozito ayrı. İkiniz de yürüyüp zıplayabilirsiniz: önce şu basamağın üstünden atlayın. Abi, ilaca düşmemek için basamağın ucundan zıpla!'],
+        [9, 16, 'Mor böcek ilacı Abi\'ye, kahverengi çamur Diva\'nın elbisesine zararlı. Dokunan olursa bölüm baştan başlar. Öbürü üstünden rahatça yürür!'],
         [15, 16, 'Cam duvar! Diva eylem tuşuyla yüksek nota söyler, yakındaki camlar tuz buz olur.'],
-        [21, 16, 'Diva bu çatlaktan sığmaz ama Böcek sığar. Böcek öbür taraftaki düğmede beklerken Diva\'nın kapısı açık kalır.'],
-        [29, 16, 'Diva ince raflara alttan zıplayıp yukarı çıkar. Böcek duvara tırmanıp raflara bırakabilir.'],
-        [24, 8, 'Böcek duvara doğru basılı tutunca tırmanır. Yukarıdaki rafa çık, kolun yanında eylem tuşuna bas!'],
-        [9, 8, 'Böcek 🕳️ deliğe, Diva ⭐ kapısına. İkiniz de kendi kapınıza varınca bölüm biter. 🍞 kırıntıları Böcek, 🎵 notaları Diva toplar.'],
+        [21, 16, 'Diva bu çatlağa sığmaz ama Abi sığar. Abi öbür taraftaki düğmede beklerken Diva\'nın kapısı açık kalır.'],
+        [29, 16, 'Diva ince raflara alttan zıplayıp yukarı çıkar. Abi duvara tırmanıp raflara bırakabilir.'],
+        [24, 8, 'Abi duvara doğru basılı tutunca tırmanır. Yukarıdaki rafa çık, kolun yanında eylem tuşuna bas!'],
+        [9, 8, 'Abi 🕳️ deliğe, Diva ⭐ kapısına. İkiniz de kendi kapınıza varınca bölüm biter. 🍞 kırıntıları Abi, 🎵 notaları Diva toplar.'],
       ],
     },
     {
-      id: 'buhar', title: 'Buhar Odası', diff: 'Kolay', target: 120,
-      tip: 'Izgaralardan aralıklarla buhar püskürür, ikinize de zararlı. Buhar dinince geçin! Düğmeler sadece biri üstündeyken çalışır.',
+      id: 'buhar', title: 'Bakkal Önü', diff: 'Kolay', target: 120, theme: 'bakkal',
+      tip: 'Bakkalın çay ocağından aralıklarla buhar püskürür, ikinize de zararlı. Buhar dinince geçin! Düğmeler sadece biri üstündeyken çalışır.',
+      say: [[0, 'Diva, yol ver abi! Bakkal kapanmadan kırıntıları kapalım.'], [1, 'Divaya yol verilir, divadan yol istenmez.']],
       map: [
         '################################',
         '#..............................#',
@@ -77,8 +80,9 @@
       inv: ['B'],
     },
     {
-      id: 'cini', title: 'Çini Koridor', diff: 'Kolay', target: 120,
-      tip: '🎤 Mikrofonları sadece Diva açar: yakınında şarkı söylemesi yeter, araya duvar girse bile!',
+      id: 'cini', title: 'Duktur Yok mu?', diff: 'Kolay', target: 120, theme: 'hastane',
+      tip: '🎤 Hastanenin anons mikrofonlarını sadece Diva açar: yakınında şarkı söylemesi yeter, araya duvar girse bile!',
+      say: [[0, 'Dukturrr yok mu dukturrr?!'], [1, 'Bağırma, migrenim tuttu. Anonsu ben yaparım, ben divayım.']],
       map: [
         '################################',
         '#.....####....A................#',
@@ -102,8 +106,9 @@
       trig: { a: 'mic', b: 'lever' },
     },
     {
-      id: 'asansor', title: 'Asansör', diff: 'Orta', target: 180,
+      id: 'asansor', title: 'Otobüs', diff: 'Orta', target: 180, theme: 'otobus',
       tip: 'Kollar ve düğmeler asansörleri hareket ettirir. Asansörün üstünde duran onunla birlikte taşınır.',
+      say: [[0, 'Şoför bey, müsait bir yerde inecek var!'], [1, 'Ben ayakta gitmem abi, divayım ben.']],
       map: [
         '################################',
         '#..........G...................#',
@@ -128,8 +133,9 @@
       lift: { A: -5, B: -5 },
     },
     {
-      id: 'kurna', title: 'Kurna Labirenti', diff: 'Zor', target: 180,
-      tip: 'Böcek aşağıdaki dar dehlizlerde, Diva yukarıda. Birbirinize kapı açmadan kimse ilerleyemez!',
+      id: 'kurna', title: 'Mahalle Hamamı', diff: 'Zor', target: 180, theme: 'hamam',
+      tip: 'Abi aşağıdaki dar dehlizlerde, Diva yukarıda. Birbirinize kapı açmadan kimse ilerleyemez!',
+      say: [[0, 'Gözüm, şuraları bir aydınlat hele! Buhardan bir şey görünmüyor.'], [1, 'Saçım kabardı abi, bu hamam bana göre değil.']],
       map: [
         '################################',
         '#................B.............#',
@@ -154,7 +160,8 @@
       inv: ['A'],
     },
     {
-      id: 'yilbasi', title: 'Yılbaşı Galası', diff: 'Uzman', yb: true, target: 240,
+      id: 'yilbasi', title: 'Yılbaşı Galası', diff: 'Uzman', yb: true, target: 240, theme: 'gala',
+      say: [[0, 'Yılbaşı galası abi, makarayız!'], [1, 'Kırmızı halı benim için serildi tabii.']],
       tip: 'Gala gecesi! Asansör, mikrofon, kol ve buhar bir arada. Kim nerede beklemeli, iyi konuşun.',
       map: [
         '################################',

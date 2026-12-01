@@ -1,6 +1,6 @@
 /*
  * Hamam Böceği ile Diva — iki kişilik ortak bulmaca-platform oyunu.
- * Böcek dar çatlaklardan geçer ve duvara tırmanır; Diva yüksek notasıyla camları kırar ve mikrofonları açar.
+ * Atletli Abi dar çatlaklardan geçer ve duvara tırmanır; Diva yüksek notasıyla camları kırar ve mikrofonları açar.
  * İkisi birlikte düğmelere basıp kolları çevirerek kendi çıkışlarına ulaşmalı.
  * Modlar: aynı cihazda iki kişi, ya da oda koduyla çevrimiçi (net.js).
  * Çevrimiçi oyunda odayı kuran taraf dünyanın (kapılar, düğmeler, toplananlar) sahibidir;
@@ -17,14 +17,14 @@
   // ---------------------------------------------------------------- sabitler
   const G = 1500, MAXFALL = 700, STEP = 1 / 120;
   const CH = [
-    { key: 'bocek', name: 'Hamam Böceği', short: 'Böcek', w: 18, h: 11, speed: 190, jump: 430, climb: 150, safe: 'm', item: 'k', emoji: '🪳' },
-    { key: 'diva', name: 'Diva', short: 'Diva', w: 16, h: 42, speed: 175, jump: 580, safe: 'p', item: 'n', emoji: '💃' },
+    { key: 'bocek', name: 'Atletli Abi', short: 'Abi', w: 18, h: 11, speed: 190, jump: 430, climb: 150, safe: 'm', item: 'k', emoji: '🪳' },
+    { key: 'diva', name: 'Diva', short: 'Diva', w: 16, h: 42, speed: 175, jump: 580, safe: 'p', item: 'n', emoji: '💅' },
   ];
   const TRIG_COL = { a: '#e5484d', b: '#3e8ed0', c: '#2fa86b', e: '#f08c2e', f: '#9b59d0' };
   const GATE_SPEED = 2.6, LIFT_TILES_S = 2.2, BRIDGE_SPEED = 5;
   const GLASS_R = 3.2 * T, MIC_R = 6 * T;
   const STEAM_P = 3, STEAM_WARN = 1.15, STEAM_ON = 1.7;
-  const DEATH = { p: 'Böcek ilaca bulaştı! 🤢', m: 'Diva\'nın elbisesi çamura battı! 😱', s: 'Buhar çok sıcak! ♨️' };
+  const DEATH = { p: 'Abi böcek ilacına bulaştı! 🤢', m: 'Diva\'nın elbisesi çamur oldu! 😱', s: 'Buhar çok sıcak! ♨️' };
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -124,6 +124,7 @@
     }
     return {
       unlock: ensure,
+      get ctx() { return ensure(); },
       jump(ch) { tone(ch ? 420 : 640, 0.12, 'triangle', 0.06, 0, ch ? 620 : 900); },
       sing() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.22, 'sine', 0.07, i * 0.07)); },
       glass() { noise(0.35, 0.16); [2400, 3100, 2700].forEach((f, i) => tone(f, 0.08, 'triangle', 0.04, i * 0.04)); },
@@ -136,7 +137,109 @@
     };
   }
 
+  // ---------------------------------------------------------------- fon müziği (özgün, hicaz makamında darbukalı döngü)
+  function makeMusic(audio) {
+    const N = { D2: 73.42, A1: 55, G2: 98, D4: 293.66, Eb4: 311.13, Fs4: 369.99, G4: 392, A4: 440, Bb4: 466.16, C5: 523.25, D5: 587.33 };
+    const MEL = [
+      'A4 - Bb4 A4 G4 - Fs4 - G4 - A4 - - - . .',
+      'A4 - Bb4 A4 G4 - Fs4 - Eb4 - D4 - - - . .',
+      'D4 . Fs4 G4 A4 - A4 . Bb4 - A4 G4 A4 - - .',
+      'G4 - Fs4 Eb4 D4 - - - Fs4 - G4 - A4 - - -',
+      'D5 - C5 Bb4 A4 - Bb4 - A4 - G4 - Fs4 - - .',
+      'G4 - A4 Bb4 A4 - G4 - Fs4 - Eb4 - Fs4 - - .',
+      'A4 - Bb4 A4 G4 - Fs4 - G4 A4 Bb4 C5 D5 - - .',
+      'C5 Bb4 A4 G4 Fs4 - Eb4 - D4 - - - . . . .',
+    ].map(b => b.split(' '));
+    const DRUM = { 0: 'D', 2: 't', 4: 'T', 6: 'k', 8: 'D', 10: 't', 12: 'T', 14: 'k', 15: 'k' };
+    const S16 = 60 / 118 / 4;
+    let timer = 0, step = 0, nextT = 0, master = null;
+    function voice(a, t, f, dur, type, vol) {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.03);
+    }
+    function hit(a, t, kind) {
+      if (kind === 'D') {
+        const o = a.createOscillator(), g = a.createGain();
+        o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.18);
+        g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(g).connect(master); o.start(t); o.stop(t + 0.25);
+        return;
+      }
+      const n = Math.floor(a.sampleRate * 0.06), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+      const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      f.type = 'bandpass'; f.frequency.value = kind === 'T' ? 2600 : 3800; f.Q.value = 1.2;
+      g.gain.value = kind === 'T' ? 0.32 : kind === 't' ? 0.16 : 0.08;
+      s.buffer = buf; s.connect(f).connect(g).connect(master); s.start(t);
+    }
+    function schedule() {
+      const a = audio.ctx; if (!a) return;
+      while (nextT < a.currentTime + 0.18) {
+        const bar = Math.floor(step / 16) % MEL.length, i = step % 16, tok = MEL[bar][i];
+        if (tok !== '.' && tok !== '-' && N[tok]) {
+          let len = 1; while (i + len < 16 && MEL[bar][i + len] === '-') len++;
+          voice(a, nextT, N[tok], S16 * len * 0.95, 'square', 0.035);
+          voice(a, nextT, N[tok] * 2, S16 * len * 0.6, 'triangle', 0.02);
+        }
+        if (DRUM[i]) hit(a, nextT, DRUM[i]);
+        if (i === 0 || i === 8) voice(a, nextT, bar % 4 === 3 && i === 8 ? N.A1 : N.D2, S16 * 3, 'triangle', 0.12);
+        nextT += S16; step++;
+      }
+    }
+    return {
+      start() {
+        const a = audio.ctx; if (!a || timer) return;
+        master = a.createGain(); master.gain.value = 0.55; master.connect(a.destination);
+        step = 0; nextT = a.currentTime + 0.1;
+        timer = setInterval(schedule, 40); schedule();
+      },
+      stop() {
+        if (!timer) return;
+        clearInterval(timer); timer = 0;
+        if (master) { const a = audio.ctx, m = master; try { m.gain.setTargetAtTime(0, a.currentTime, 0.05); } catch (e) { /* yok */ } setTimeout(() => m.disconnect(), 300); master = null; }
+      },
+      get on() { return !!timer; },
+    };
+  }
+
+  // ---------------------------------------------------------------- replikler
+  const LINES = {
+    glass: [[1, 'Laaaa! ♪'], [1, 'Ben divayım! ♪'], [1, 'Cam mı? Hangi cam?']],
+    glassReply: [0, 'Ha iyi şey diva!'],
+    plate: [[0, 'Tutuyorum abi, geç!'], [1, 'Bir diva beklemez ama tamam, geç.']],
+    lever: [[0, 'Gözüm, şuraları bir aydınlat hele!'], [1, 'Kolu da ben çevirdim, divayım ben.']],
+    mic: [1, 'Anons! Diva geldi, yol açın!'],
+    die: { p: [0, 'İyiyim kanka... değilim.'], m: [1, 'Elbisem!! Daha yeni aldım!'], s0: [0, 'Yandım abi!'], s1: [1, 'Fönüm bozuldu!'] },
+    item: [[0, 'Kırıntı! Oh be.'], [1, 'Bu nota bana yakışır.']],
+    win: [[0, 'Makarayız abi!'], [1, 'Divalar her zaman kazanır 💅']],
+    idle: [
+      [0, 'Böceğiz abi, makarayız di mi abi?'], [0, 'Kirası üç ekmek kırıntısı, depozito ayrı.'], [0, 'İyiyim kanka, sen?'], [0, 'Diva, yol ver abi!'],
+      [1, 'Ben divayım!'], [1, 'Bana terlik atan daha doğmadı.'], [1, 'Kirpiklerim takma değil abi.'], [1, 'Dukturrr yok mu? Tırnağım kırıldı!'],
+    ],
+  };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  function makeVoice(save) {
+    let tr = null;
+    const find = () => { if (!window.speechSynthesis) return null; if (!tr) tr = speechSynthesis.getVoices().find(v => /^tr/i.test(v.lang)) || null; return tr; };
+    if (window.speechSynthesis) { find(); try { speechSynthesis.addEventListener('voiceschanged', () => { tr = null; find(); }); } catch (e) { /* eski tarayıcı */ } }
+    return {
+      speak(text, ch) {
+        if (!save.voice || !window.speechSynthesis) return;
+        if (speechSynthesis.pending) return;
+        const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?'’-]/gu, ''));
+        u.lang = 'tr-TR'; const v = find(); if (v) u.voice = v;
+        u.pitch = ch ? 1.7 : 0.45; u.rate = ch ? 1.05 : 1.12; u.volume = 0.9;
+        try { speechSynthesis.speak(u); } catch (e) { /* yok */ }
+      },
+      stop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } },
+    };
+  }
+
   // ---------------------------------------------------------------- çizim: karakterler
+  // Abi: dört ayak üstünde, beyaz atlet, altın zincir, bıyık
   function drawRoach(c, p, t, xm) {
     const cx = p.x + p.w / 2, base = p.y + p.h, f = p.face || 1;
     c.save();
@@ -156,8 +259,19 @@
     const gr = c.createLinearGradient(0, -7, 0, 5);
     gr.addColorStop(0, '#a65a2a'); gr.addColorStop(1, '#4a230e');
     c.fillStyle = gr; c.beginPath(); c.ellipse(-2, -1, 11, 6.5, 0, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(40,15,5,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-12, -1); c.quadraticCurveTo(-3, -2, 6, -1); c.stroke();
-    c.fillStyle = 'rgba(255,220,180,.35)'; c.beginPath(); c.ellipse(-4, -4, 5, 1.8, -0.15, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,220,180,.35)'; c.beginPath(); c.ellipse(-9, -3.5, 3, 1.4, -0.2, 0, Math.PI * 2); c.fill();
+    // beyaz atlet (göğüs kısmı)
+    c.save();
+    c.beginPath(); c.ellipse(-2, -1, 11, 6.5, 0, 0, Math.PI * 2); c.clip();
+    c.fillStyle = '#f7f7f2'; c.fillRect(-5, -8, 11, 14);
+    c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 0.6;
+    for (let x = -4; x < 6; x += 2) { c.beginPath(); c.moveTo(x, -8); c.lineTo(x, 6); c.stroke(); }
+    c.fillStyle = gr; c.beginPath(); c.arc(0.5, -8.5, 3.2, 0, Math.PI * 2); c.fill(); // atlet kol oyuğu
+    c.restore();
+    // altın zincir
+    c.strokeStyle = '#f2c230'; c.lineWidth = 1.3;
+    c.beginPath(); c.arc(5.5, -2.5, 3.5, Math.PI * 0.55, Math.PI * 1.45); c.stroke();
+    c.fillStyle = '#ffdc5e'; c.beginPath(); c.arc(2.4, -1.4, 1.2, 0, Math.PI * 2); c.fill();
     // baş
     c.fillStyle = '#3b1d0c'; c.beginPath(); c.arc(9, -2, 5, 0, Math.PI * 2); c.fill();
     // antenler
@@ -165,80 +279,206 @@
     c.strokeStyle = '#2a1408'; c.lineWidth = 1.2;
     c.beginPath(); c.moveTo(11, -6); c.quadraticCurveTo(15, -14 + wig, 22, -12 + wig); c.stroke();
     c.beginPath(); c.moveTo(9, -6.5); c.quadraticCurveTo(10, -16 - wig, 16, -17 - wig); c.stroke();
-    // gözler
+    // gözler (yarı kapalı, rahat bakış)
     c.fillStyle = '#fff';
     c.beginPath(); c.arc(9.5, -3.5, 2.6, 0, Math.PI * 2); c.arc(13, -3, 2.3, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#111';
-    c.beginPath(); c.arc(10.4, -3.3, 1.2, 0, Math.PI * 2); c.arc(13.8, -2.8, 1.1, 0, Math.PI * 2); c.fill();
-    // papyon ya da atkı
+    c.beginPath(); c.arc(10.4, -3.1, 1.2, 0, Math.PI * 2); c.arc(13.8, -2.6, 1.1, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3b1d0c'; c.fillRect(7, -6.3, 8.6, 2); // göz kapağı
+    // bıyık
+    c.strokeStyle = '#120804'; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(10, 0.6); c.quadraticCurveTo(12.5, -0.6, 15.5, 1.2); c.stroke();
     if (xm) {
-      c.fillStyle = '#d62f3a'; c.fillRect(4, -2, 4, 6); c.fillStyle = '#fff'; c.fillRect(4, 1, 4, 1.4); c.fillRect(4, 3.4, 4, 1);
-      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(5, -6); c.lineTo(13, -10); c.lineTo(12, -5); c.fill();
-      c.fillStyle = '#fff'; c.beginPath(); c.arc(13.5, -10, 1.6, 0, Math.PI * 2); c.fill();
-    } else {
-      c.fillStyle = '#e5484d';
-      c.beginPath(); c.moveTo(6, 1); c.lineTo(3, -1.5); c.lineTo(3, 3.5); c.closePath(); c.moveTo(6, 1); c.lineTo(9, -1.5); c.lineTo(9, 3.5); c.closePath(); c.fill();
+      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(5, -6); c.lineTo(13, -6.5); c.lineTo(6, -13); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(4.5, -7, 9, 2); c.beginPath(); c.arc(6, -13, 1.6, 0, Math.PI * 2); c.fill();
     }
     c.restore();
   }
 
+  // Diva: iki ayak üstünde duran şık böcek; pembe elbise, el çantası, kirpikler
   function drawDiva(c, p, t, xm) {
     const cx = p.x + p.w / 2, base = p.y + p.h, f = p.face || 1;
     const moving = Math.abs(p.vx) > 10 && p.ground;
     const step = moving ? Math.sin(t * 14) : 0;
     const bob = moving ? Math.abs(step) * 1.2 : 0;
     const singing = p.sing > 0;
+    const dress = xm ? '#d62f3a' : '#ff4fb0', dress2 = xm ? '#8f1630' : '#c4157a';
     c.save();
     c.translate(cx, base - bob);
     c.scale(f, 1);
-    // bacaklar ve ayakkabılar
-    c.strokeStyle = '#3a2340'; c.lineWidth = 2.4; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(-2, -8); c.lineTo(-2 - step * 2.5, -1.5); c.stroke();
-    c.beginPath(); c.moveTo(2, -8); c.lineTo(2 + step * 2.5, -1.5); c.stroke();
+    // arka ayaklar ve topuklular
+    c.strokeStyle = '#3b1d0c'; c.lineWidth = 2; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-2.5, -9); c.lineTo(-3 - step * 2.5, -1.5); c.stroke();
+    c.beginPath(); c.moveTo(2.5, -9); c.lineTo(3 + step * 2.5, -1.5); c.stroke();
     c.fillStyle = '#ff2f8f';
-    c.fillRect(-4.5 - step * 2.5, -2, 5, 2); c.fillRect(0.5 + step * 2.5, -2, 5, 2);
+    c.beginPath(); c.moveTo(-6 - step * 2.5, 0); c.lineTo(-1 - step * 2.5, 0); c.lineTo(-1.5 - step * 2.5, -2.5); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(1 + step * 2.5, 0); c.lineTo(6 + step * 2.5, 0); c.lineTo(5.5 + step * 2.5, -2.5); c.closePath(); c.fill();
+    // böcek gövdesi (kanatlar arkada görünür)
+    const gr = c.createLinearGradient(-7, 0, 7, 0);
+    gr.addColorStop(0, '#5a2a10'); gr.addColorStop(0.5, '#9b5426'); gr.addColorStop(1, '#5a2a10');
+    c.fillStyle = gr; c.beginPath(); c.ellipse(0, -22, 7.5, 14, 0, 0, Math.PI * 2); c.fill();
     // elbise
-    const gr = c.createLinearGradient(0, -30, 0, -6);
-    gr.addColorStop(0, xm ? '#d62f3a' : '#ff3ea5'); gr.addColorStop(1, xm ? '#8f1630' : '#8b2cf5');
-    c.fillStyle = gr;
-    c.beginPath(); c.moveTo(-4.5, -30); c.lineTo(4.5, -30); c.lineTo(11 + step, -6); c.quadraticCurveTo(0, -3, -11 + step, -6); c.closePath(); c.fill();
-    if (xm) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(11 + step, -6); c.quadraticCurveTo(0, -3, -11 + step, -6); c.lineTo(-11.5 + step, -8.5); c.quadraticCurveTo(0, -5.5, 11.5 + step, -8.5); c.fill(); }
-    c.fillStyle = 'rgba(255,255,255,.9)';
-    for (let i = 0; i < 6; i++) { const tw = (Math.sin(t * 5 + i * 1.7) + 1) / 2; if (tw > 0.55) { c.beginPath(); c.arc(-6 + (i * 37 % 12), -26 + (i * 23 % 18), 0.9, 0, Math.PI * 2); c.fill(); } }
-    // gövde ve kollar
-    c.fillStyle = xm ? '#d62f3a' : '#ff3ea5'; c.fillRect(-4, -36, 8, 7);
-    c.fillStyle = '#e8b07a';
-    c.fillRect(-1.5, -38.5, 3, 3);
-    c.strokeStyle = '#e8b07a'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(-4, -34); c.lineTo(-7, -26); c.stroke();
-    if (singing) { c.beginPath(); c.moveTo(4, -34); c.lineTo(8, -38); c.lineTo(7, -41); c.stroke(); }
-    else { c.beginPath(); c.moveTo(4, -34); c.lineTo(7, -27); c.stroke(); }
-    // mikrofon
-    const mx = singing ? 7 : 7.5, my = singing ? -42 : -27;
-    c.fillStyle = '#333'; c.fillRect(mx - 0.8, my, 1.6, 4);
-    c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(mx, my, 2.2, 0, Math.PI * 2); c.fill();
+    const dg = c.createLinearGradient(0, -30, 0, -7);
+    dg.addColorStop(0, dress); dg.addColorStop(1, dress2);
+    c.fillStyle = dg;
+    c.beginPath(); c.moveTo(-6.5, -29); c.quadraticCurveTo(0, -31, 6.5, -29); c.lineTo(11 + step, -7); c.quadraticCurveTo(0, -4, -11 + step, -7); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 6; i++) { const tw = (Math.sin(t * 5 + i * 1.7) + 1) / 2; if (tw > 0.55) { c.beginPath(); c.arc(-6 + (i * 37 % 12), -25 + (i * 23 % 16), 0.9, 0, Math.PI * 2); c.fill(); } }
+    if (xm) { c.fillStyle = '#fff'; c.fillRect(-7, -30, 14, 2.5); }
+    // orta küçük ayaklar
+    c.strokeStyle = '#3b1d0c'; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(-6, -21); c.lineTo(-10, -17); c.moveTo(6, -21); c.lineTo(10, -17); c.stroke();
+    // inci kolye
+    c.fillStyle = '#fff';
+    for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-3 + i * 1.5, -32 + Math.abs(i - 2) * -0.6 + 1, 0.9, 0, Math.PI * 2); c.fill(); }
+    // kollar: biri çantayı tutar, biri şarkıda mikrofonu kaldırır
+    c.strokeStyle = '#3b1d0c'; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(-5, -31); c.lineTo(-9, -25); c.lineTo(-9, -21); c.stroke();
+    c.fillStyle = '#ff9fd0'; c.strokeStyle = '#c99a2e'; c.lineWidth = 1;
+    c.beginPath(); c.roundRect ? c.roundRect(-13, -21, 8, 6, 1.5) : c.rect(-13, -21, 8, 6); c.fill();
+    c.beginPath(); c.arc(-9, -21, 2.6, Math.PI, 0); c.stroke();
+    c.strokeStyle = '#3b1d0c'; c.lineWidth = 1.6;
+    if (singing) {
+      c.beginPath(); c.moveTo(5, -31); c.lineTo(9, -37); c.lineTo(7.5, -41); c.stroke();
+      c.fillStyle = '#333'; c.fillRect(6.7, -41, 1.6, 4);
+      c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(7.5, -42, 2.2, 0, Math.PI * 2); c.fill();
+    } else { c.beginPath(); c.moveTo(5, -31); c.lineTo(8, -26); c.lineTo(6, -22); c.stroke(); }
     // baş
-    c.fillStyle = '#f1c27d'; c.beginPath(); c.arc(0.5, -43, 5.5, 0, Math.PI * 2); c.fill();
-    // saç: kocaman kabarık
-    const hb = Math.sin(t * 3) * 0.6;
-    c.fillStyle = '#7b2ff7';
-    c.beginPath(); c.arc(-3, -48 + hb, 6.5, 0, Math.PI * 2); c.arc(2.5, -50 + hb, 6.5, 0, Math.PI * 2); c.arc(-6, -42, 4.8, 0, Math.PI * 2); c.arc(-5, -37, 3.6, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#b05cff';
-    c.beginPath(); c.arc(1, -52 + hb, 3, 0, Math.PI * 2); c.arc(-4.5, -50 + hb, 2.4, 0, Math.PI * 2); c.fill();
-    // gözlük
-    c.fillStyle = '#1b1030';
-    c.beginPath(); c.ellipse(2, -43.5, 2.2, 1.6, 0, 0, Math.PI * 2); c.ellipse(6, -43.5, 1.8, 1.5, 0, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#ff6ad5'; c.lineWidth = 0.8; c.stroke();
-    // dudak
-    c.fillStyle = '#d6245e';
-    if (singing) { c.beginPath(); c.ellipse(4.5, -39.6, 1.3, 1.5, 0, 0, Math.PI * 2); c.fill(); }
-    else c.fillRect(3.2, -40, 2.6, 1);
-    // Noel şapkası
+    c.fillStyle = '#4a230e'; c.beginPath(); c.ellipse(1, -40, 6.5, 6, 0, 0, Math.PI * 2); c.fill();
+    // antenler ve fiyonk
+    const wig = Math.sin(t * 5) * 1.5;
+    c.strokeStyle = '#2a1408'; c.lineWidth = 1.1;
+    c.beginPath(); c.moveTo(0, -45); c.quadraticCurveTo(-4, -56 + wig, 2, -60 + wig); c.stroke();
+    c.beginPath(); c.moveTo(3, -45); c.quadraticCurveTo(7, -55 - wig, 12, -57 - wig); c.stroke();
+    c.fillStyle = xm ? '#2fa86b' : '#ff4fb0';
+    c.beginPath(); c.moveTo(1, -46); c.lineTo(-3, -49); c.lineTo(-3, -43); c.closePath(); c.moveTo(1, -46); c.lineTo(5, -49); c.lineTo(5, -43); c.closePath(); c.fill();
+    // gözler, kirpikler, ruj
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(3, -41, 2.3, 2.8, 0, 0, Math.PI * 2); c.ellipse(6.6, -40.6, 1.9, 2.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(3.8, -40.6, 1.2, 0, Math.PI * 2); c.arc(7.2, -40.2, 1, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#111'; c.lineWidth = 0.8;
+    [[1.5, -43.6], [3, -44.2], [4.5, -43.8], [6, -43.2], [7.4, -43]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y + 0.8); c.lineTo(x - 0.6, y - 1); c.stroke(); });
+    c.fillStyle = '#e0245e';
+    if (singing) { c.beginPath(); c.ellipse(5.5, -36.4, 1.4, 1.6, 0, 0, Math.PI * 2); c.fill(); }
+    else { c.beginPath(); c.ellipse(5.6, -36.6, 1.6, 0.9, 0, 0, Math.PI * 2); c.fill(); }
     if (xm) {
-      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(-7, -53 + hb); c.lineTo(7, -55 + hb); c.lineTo(-9, -65 + hb); c.closePath(); c.fill();
-      c.fillStyle = '#fff'; c.fillRect(-8, -55 + hb, 16, 3); c.beginPath(); c.arc(-9, -65 + hb, 2.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(-5, -44); c.lineTo(7, -46); c.lineTo(-8, -55); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-6, -46, 13, 2.6); c.beginPath(); c.arc(-8, -55, 2, 0, Math.PI * 2); c.fill();
     }
     c.restore();
+  }
+
+  // ---------------------------------------------------------------- mekânlar (akımdaki sahneler)
+  const THEMES = {
+    lavabo: { wall: '#e9eef2', inner: '#9fb3bf', grout: 'rgba(80,110,130,.35)', cap: '#ffffff', motif: '#5aa7d6', dot: '#d9e6ee' },
+    bakkal: { wall: '#a8703f', inner: '#6e4524', grout: 'rgba(60,30,10,.4)', cap: '#d9a46a', motif: '#f2c230', dot: '#c48a4f' },
+    hastane: { wall: '#b9d6c9', inner: '#6f9a88', grout: 'rgba(40,80,60,.3)', cap: '#eef6f2', motif: '#e5484d', dot: '#d5e8df' },
+    otobus: { wall: '#5d6772', inner: '#363d45', grout: 'rgba(0,0,0,.3)', cap: '#9aa5b1', motif: '#f2c230', dot: '#7c8792' },
+    hamam: { wall: '#1f6f86', inner: '#17485a', grout: 'rgba(255,255,255,.22)', cap: '#efe6d6', motif: '#9fe0ea', dot: '#e8a33d' },
+    gala: { wall: '#7a1730', inner: '#4a0d1d', grout: 'rgba(255,210,90,.3)', cap: '#f2c230', motif: '#ffd23f', dot: '#ffd23f' },
+  };
+  function star(c, x, y, r1, r2) { c.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? r2 : r1; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.fill(); }
+  function paintBackdrop(c, theme, xm) {
+    const grad = (a, b) => { const g = c.createLinearGradient(0, 0, 0, WH); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+    if (theme === 'lavabo') {
+      // mutfak dolabının içi: beyaz-mavi fayans, borular, deterjan şişeleri
+      c.fillStyle = grad('#eef5fa', '#cfe0ea'); c.fillRect(0, 0, WW, WH);
+      c.strokeStyle = 'rgba(90,140,170,.18)'; c.lineWidth = 1;
+      for (let x = 0; x <= WW; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, WH); c.stroke(); }
+      for (let y = 0; y <= WH; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(WW, y); c.stroke(); }
+      c.fillStyle = 'rgba(90,167,214,.18)';
+      for (let x = 0; x < WW; x += 64) for (let y = 0; y < WH; y += 64) c.fillRect(x + 12, y + 12, 8, 8);
+      // sifon borusu
+      c.strokeStyle = '#a9b4bc'; c.lineWidth = 16; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(250, -10); c.lineTo(250, 120); c.quadraticCurveTo(250, 160, 290, 160); c.quadraticCurveTo(330, 160, 330, 120); c.lineTo(330, 100); c.lineTo(560, 100); c.stroke();
+      c.strokeStyle = '#d3dbe0'; c.lineWidth = 5; c.stroke();
+      c.strokeStyle = '#a9b4bc'; c.lineWidth = 12; c.beginPath(); c.moveTo(620, -10); c.lineTo(620, 70); c.lineTo(760, 70); c.stroke();
+      c.fillStyle = 'rgba(120,190,230,.6)'; c.beginPath(); c.ellipse(560, 112, 3, 5, 0, 0, Math.PI * 2); c.fill();
+      // şişeler ve sünger
+      [[70, '#2fa86b', 'SIVI'], [410, '#e5484d', 'ÇAMAŞIR'], [690, '#3e8ed0', 'TEMİZ']].forEach(([x, col, txt], i) => {
+        c.globalAlpha = 0.28; c.fillStyle = col;
+        c.beginPath(); c.roundRect ? c.roundRect(x, 260 - i * 20, 46, 90, 10) : c.rect(x, 260 - i * 20, 46, 90); c.fill();
+        c.fillRect(x + 15, 242 - i * 20, 16, 20);
+        c.globalAlpha = 0.45; c.fillStyle = '#fff'; c.font = 'bold 9px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(txt, x + 23, 300 - i * 20);
+        c.globalAlpha = 1;
+      });
+    } else if (theme === 'bakkal') {
+      // mahalle bakkalı: raflar, renkli paketler, tabela
+      c.fillStyle = grad('#fbe7c6', '#e9c999'); c.fillRect(0, 0, WW, WH);
+      const cols = ['#e5484d', '#3e8ed0', '#2fa86b', '#f2c230', '#ff7ad9', '#f08c2e'];
+      for (let sy = 70; sy < WH; sy += 92) {
+        c.fillStyle = 'rgba(122,79,40,.35)'; c.fillRect(0, sy, WW, 6);
+        for (let x = 6, i = 0; x < WW; i++) {
+          const w = 12 + (i * 7 % 14), h = 22 + (i * 13 % 26);
+          c.globalAlpha = 0.33; c.fillStyle = cols[i % cols.length]; c.fillRect(x, sy - h, w, h);
+          c.globalAlpha = 0.25; c.fillStyle = '#fff'; c.fillRect(x + 2, sy - h + 4, w - 4, 3);
+          c.globalAlpha = 1; x += w + 3;
+        }
+      }
+      c.fillStyle = 'rgba(46,158,91,.35)'; c.fillRect(WW / 2 - 90, 6, 180, 30);
+      c.fillStyle = 'rgba(255,255,255,.8)'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('BAKKAL', WW / 2, 29);
+      c.fillStyle = 'rgba(122,79,40,.3)'; c.font = 'bold 11px Nunito, sans-serif'; c.fillText('VERESİYE DEFTERİ KAPANMIŞTIR', WW / 2, 52);
+    } else if (theme === 'hastane') {
+      // devlet hastanesi koridoru: yeşil yağlı boya, acil tabelası, sedye, serum askısı
+      c.fillStyle = grad('#eef6f1', '#dbece3'); c.fillRect(0, 0, WW, WH);
+      c.fillStyle = 'rgba(111,170,140,.35)'; c.fillRect(0, WH * 0.55, WW, WH * 0.45);
+      c.fillStyle = 'rgba(60,120,90,.35)'; c.fillRect(0, WH * 0.55 - 4, WW, 4);
+      c.fillStyle = 'rgba(229,72,77,.55)'; c.fillRect(60, 40, 90, 30);
+      c.fillStyle = '#fff'; c.font = 'bold 18px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('ACİL', 105, 62);
+      c.fillStyle = 'rgba(229,72,77,.45)'; c.fillRect(WW - 120, 36, 10, 30); c.fillRect(WW - 130, 46, 30, 10);
+      c.fillStyle = 'rgba(60,90,80,.35)'; c.font = 'bold 12px Nunito, sans-serif'; c.fillText('POLİKLİNİK  →', WW / 2, 60);
+      c.fillText('DUKTUR ODASI (BOŞ)', WW / 2 + 160, 90);
+      // sedye ve serum
+      c.globalAlpha = 0.25; c.fillStyle = '#5b6f66';
+      c.fillRect(470, 330, 120, 10); c.fillRect(480, 340, 4, 24); c.fillRect(578, 340, 4, 24);
+      c.fillStyle = '#fff'; c.fillRect(472, 322, 116, 8);
+      c.fillStyle = '#5b6f66'; c.fillRect(640, 250, 3, 110); c.fillRect(628, 250, 28, 3);
+      c.fillStyle = '#9fd3ff'; c.fillRect(644, 254, 12, 18);
+      c.globalAlpha = 1;
+    } else if (theme === 'otobus') {
+      // belediye otobüsü içi: büyük camlar, akan şehir, tutunma kolları, koltuklar
+      c.fillStyle = grad('#dfe6ec', '#c5cfd8'); c.fillRect(0, 0, WW, WH);
+      for (let x = 30; x < WW; x += 190) {
+        const sky = c.createLinearGradient(0, 60, 0, 200); sky.addColorStop(0, '#9fd3ff'); sky.addColorStop(1, '#e8f6ff');
+        c.fillStyle = sky; c.fillRect(x, 60, 150, 130);
+        c.fillStyle = 'rgba(80,100,130,.35)';
+        for (let b = 0; b < 5; b++) c.fillRect(x + 6 + b * 30, 190 - (40 + (b * 37 + x) % 60), 22, 40 + (b * 37 + x) % 60);
+        c.strokeStyle = '#8a96a3'; c.lineWidth = 6; c.strokeRect(x, 60, 150, 130);
+      }
+      c.strokeStyle = 'rgba(120,130,140,.6)'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 40); c.lineTo(WW, 40); c.stroke();
+      c.lineWidth = 2;
+      for (let x = 50; x < WW; x += 70) { c.beginPath(); c.moveTo(x, 40); c.lineTo(x, 62); c.stroke(); c.beginPath(); c.arc(x, 68, 6, 0, Math.PI * 2); c.stroke(); }
+      c.globalAlpha = 0.3; c.fillStyle = '#3e6ed0';
+      for (let x = 20; x < WW; x += 120) { c.fillRect(x, 300, 60, 40); c.fillRect(x, 260, 14, 80); }
+      c.globalAlpha = 1;
+      c.fillStyle = 'rgba(229,72,77,.6)'; c.fillRect(WW - 150, 8, 120, 22);
+      c.fillStyle = '#fff'; c.font = 'bold 12px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText('DURAK: ÇARŞI', WW - 90, 24);
+    } else if (theme === 'gala') {
+      // yılbaşı galası: kadife perde, spot ışıkları
+      c.fillStyle = grad('#3a0c1c', '#1a0610'); c.fillRect(0, 0, WW, WH);
+      for (let i = 0; i < 4; i++) {
+        const x = 120 + i * 180, g = c.createRadialGradient(x, 0, 10, x, WH * 0.6, 260);
+        g.addColorStop(0, 'rgba(255,240,180,.35)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+        c.fillStyle = g; c.beginPath(); c.moveTo(x - 20, 0); c.lineTo(x + 20, 0); c.lineTo(x + 140, WH); c.lineTo(x - 140, WH); c.fill();
+      }
+      ['left', 'right'].forEach(side => {
+        for (let k = 0; k < 4; k++) {
+          const x = side === 'left' ? k * 18 : WW - 72 + k * 18;
+          c.fillStyle = k % 2 ? '#a3122e' : '#c41a3a'; c.fillRect(x, 0, 18, WH);
+        }
+      });
+      c.fillStyle = 'rgba(255,210,63,.8)';
+      for (let i = 0; i < 22; i++) star(c, (i * 131) % WW, 30 + (i * 53) % 200, 4, 1.8);
+    } else {
+      // hamam: sıcak mermer, kemerler, kubbe ışıkları
+      c.fillStyle = grad(xm ? '#e7eef8' : '#f6ead6', xm ? '#cfdcec' : '#e9d3b4'); c.fillRect(0, 0, WW, WH);
+      c.strokeStyle = xm ? 'rgba(90,120,170,.18)' : 'rgba(150,100,60,.16)'; c.lineWidth = 3;
+      for (let x = 0; x < WW; x += 96) { c.beginPath(); c.moveTo(x + 10, WH); c.lineTo(x + 10, WH * 0.45); c.arc(x + 48, WH * 0.45, 38, Math.PI, 0); c.lineTo(x + 86, WH); c.stroke(); }
+      c.fillStyle = xm ? 'rgba(255,255,255,.55)' : 'rgba(255,248,215,.75)';
+      for (let i = 0; i < 18; i++) star(c, (i * 157) % WW + 20, 40 + (i * 71) % 120, 7, 3.2);
+    }
+    const haze = c.createLinearGradient(0, 0, 0, WH);
+    haze.addColorStop(0, 'rgba(255,255,255,.25)'); haze.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = haze; c.fillRect(0, 0, WW, WH);
   }
 
   // ---------------------------------------------------------------- çizim: sabit katman (arka plan + duvarlar)
@@ -248,24 +488,8 @@
     const c = cv.getContext('2d');
     c.scale(S, S);
     const solid = (cc, r) => r < 0 || r >= GH || cc < 0 || cc >= GW || '#pms'.includes(lv.grid[r][cc]);
-    // hamam duvarı: sıcak mermer, kemerler ve kubbe ışıkları
-    const bg = c.createLinearGradient(0, 0, 0, WH);
-    bg.addColorStop(0, xm ? '#e7eef8' : '#f6ead6'); bg.addColorStop(1, xm ? '#cfdcec' : '#e9d3b4');
-    c.fillStyle = bg; c.fillRect(0, 0, WW, WH);
-    c.strokeStyle = xm ? 'rgba(90,120,170,.18)' : 'rgba(150,100,60,.16)'; c.lineWidth = 3;
-    for (let x = 0; x < WW; x += 96) {
-      c.beginPath(); c.moveTo(x + 10, WH); c.lineTo(x + 10, WH * 0.45); c.arc(x + 48, WH * 0.45, 38, Math.PI, 0); c.lineTo(x + 86, WH); c.stroke();
-    }
-    for (let i = 0; i < 18; i++) {
-      const x = (i * 157) % WW + 20, y = 40 + (i * 71) % 120;
-      c.fillStyle = xm ? 'rgba(255,255,255,.55)' : 'rgba(255,248,215,.75)';
-      c.beginPath();
-      for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? 3.2 : 7; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-      c.fill();
-    }
-    const haze = c.createLinearGradient(0, 0, 0, WH);
-    haze.addColorStop(0, 'rgba(255,255,255,.35)'); haze.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = haze; c.fillRect(0, 0, WW, WH);
+    const th = THEMES[lv.L.theme] || THEMES.hamam;
+    paintBackdrop(c, lv.L.theme || 'hamam', xm);
 
     // duvar karoları
     for (let r = 0; r < GH; r++) for (let cc = 0; cc < GW; cc++) {
@@ -273,17 +497,24 @@
       const x = cc * T, y = r * T;
       if (g === '#') {
         const exposed = !solid(cc, r - 1) || !solid(cc, r + 1) || !solid(cc - 1, r) || !solid(cc + 1, r);
-        c.fillStyle = exposed ? '#1f6f86' : '#17485a'; c.fillRect(x, y, T, T);
-        c.strokeStyle = exposed ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.18)'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
+        c.fillStyle = exposed ? th.wall : th.inner; c.fillRect(x, y, T, T);
+        c.strokeStyle = exposed ? th.grout : 'rgba(0,0,0,.18)'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
         if (exposed) {
-          c.fillStyle = '#9fe0ea';
-          c.beginPath(); c.arc(x + 12, y + 12, 2.2, 0, Math.PI * 2); c.fill();
-          c.fillStyle = 'rgba(159,224,234,.75)';
-          [[0, -6], [6, 0], [0, 6], [-6, 0]].forEach(([dx, dy]) => { c.beginPath(); c.ellipse(x + 12 + dx, y + 12 + dy, dx ? 3.2 : 1.6, dy ? 3.2 : 1.6, 0, 0, Math.PI * 2); c.fill(); });
-          c.fillStyle = '#e8a33d'; [[3, 3], [21, 3], [3, 21], [21, 21]].forEach(([dx, dy]) => c.fillRect(x + dx - 1, y + dy - 1, 2, 2));
+          c.fillStyle = th.motif;
+          if (lv.L.theme === 'bakkal') { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x, y + 11, T, 1.5); c.fillStyle = th.dot; c.fillRect(x + 3, y + 4, 2, 2); c.fillRect(x + 18, y + 16, 2, 2); }
+          else if (lv.L.theme === 'otobus') { c.fillStyle = th.dot; [[4, 4], [20, 4], [4, 20], [20, 20]].forEach(([dx, dy]) => { c.beginPath(); c.arc(x + dx, y + dy, 1.6, 0, Math.PI * 2); c.fill(); }); c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x + 2, y + 9, 20, 2); }
+          else if (lv.L.theme === 'lavabo' || lv.L.theme === 'hastane') { c.fillStyle = th.dot; c.fillRect(x + 2, y + 2, 9, 9); c.fillRect(x + 13, y + 13, 9, 9); if (lv.L.theme === 'hastane' && (cc * 7 + r * 3) % 11 === 0) { c.fillStyle = th.motif; c.fillRect(x + 10, y + 6, 4, 12); c.fillRect(x + 6, y + 10, 12, 4); } }
+          else if (lv.L.theme === 'gala') { c.fillStyle = th.motif; c.globalAlpha = .55; star(c, x + 12, y + 12, 4, 1.8); c.globalAlpha = 1; }
+          else {
+            c.fillStyle = '#9fe0ea';
+            c.beginPath(); c.arc(x + 12, y + 12, 2.2, 0, Math.PI * 2); c.fill();
+            c.fillStyle = 'rgba(159,224,234,.75)';
+            [[0, -6], [6, 0], [0, 6], [-6, 0]].forEach(([dx, dy]) => { c.beginPath(); c.ellipse(x + 12 + dx, y + 12 + dy, dx ? 3.2 : 1.6, dy ? 3.2 : 1.6, 0, 0, Math.PI * 2); c.fill(); });
+            c.fillStyle = th.dot; [[3, 3], [21, 3], [3, 21], [21, 21]].forEach(([dx, dy]) => c.fillRect(x + dx - 1, y + dy - 1, 2, 2));
+          }
         }
         if (!solid(cc, r - 1) && r > 0) {
-          c.fillStyle = '#efe6d6'; c.fillRect(x, y, T, 5);
+          c.fillStyle = th.cap; c.fillRect(x, y, T, 5);
           c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(x, y + 5, T, 1);
           if (xm) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x, y + 2); c.quadraticCurveTo(x + 6, y - 5, x + 12, y - 1); c.quadraticCurveTo(x + 18, y - 6, x + T, y + 2); c.lineTo(x + T, y + 4); c.lineTo(x, y + 4); c.fill(); }
         }
@@ -293,11 +524,11 @@
         c.fillStyle = '#7a4f28'; c.fillRect(x + 3, y + 6, 2, 4); c.fillRect(x + T - 5, y + 6, 2, 4);
         if (xm) { c.fillStyle = '#fff'; c.fillRect(x, y - 2, T, 3); }
       } else if (g === 's') {
-        c.fillStyle = '#17485a'; c.fillRect(x, y, T, T);
+        c.fillStyle = th.inner; c.fillRect(x, y, T, T);
         c.fillStyle = '#8d6a3c'; c.fillRect(x + 1, y, T - 2, 7);
         c.fillStyle = '#3b2a16'; for (let i = 0; i < 4; i++) c.fillRect(x + 4 + i * 5, y + 1, 2, 5);
       } else if (g === 'p' || g === 'm') {
-        c.fillStyle = '#17485a'; c.fillRect(x, y + 10, T, T - 10);
+        c.fillStyle = th.inner; c.fillRect(x, y + 10, T, T - 10);
       }
     }
     // tabelalar
@@ -343,13 +574,15 @@
   // ---------------------------------------------------------------- oyun
   function mount(host, api) {
     const KEY = api.gameStoreKey;
-    const save = Object.assign({ v: 1, sound: true, levels: {}, tutSeen: false }, api.store.get(KEY, {}));
+    const save = Object.assign({ v: 1, sound: true, music: true, voice: true, levels: {}, tutSeen: false }, api.store.get(KEY, {}));
     const persist = () => api.store.set(KEY, save);
     const rec = L => save.levels[L.id] || {};
     const normal = LEVELS.filter(L => !L.yb && !L.tut);
     const unlocked = L => L.yb || L.tut || normal.indexOf(L) === 0 || !!rec(normal[normal.indexOf(L) - 1]).cleared;
     const audio = makeAudio();
     const sfx = (n, a) => { if (save.sound) try { audio[n](a); } catch (e) { /* ses yok */ } };
+    const music = makeMusic(audio);
+    const voice = makeVoice(save);
     const touchDev = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 
     const root = document.createElement('div');
@@ -384,7 +617,7 @@
             <canvas width="360" height="240" aria-hidden="true"></canvas>
             <div>
               <h2 class="bd-display">Hamam Böceği ile Diva</h2>
-              <p>Diva'nın konseri tarihi hamamda! Hamam Böceği dar çatlaklardan geçip duvarlara tırmanır, Diva yüksek notasıyla camları kırar. Birbirinize kapı açarak ikiniz de çıkışa ulaşın.</p>
+              <p>Böceğiz abi, makarayız! Atletli Abi dar çatlaklardan geçip duvarlara tırmanır, çantalı Diva yüksek notasıyla camları kırar. Lavabo altından bakkala, hastaneden otobüse, birbirinize kapı açarak çıkışa ulaşın.</p>
             </div>
           </div>
           <h3 class="bd-group bd-display">Nasıl oynamak istersin?</h3>
@@ -429,8 +662,8 @@
 
     function controlsHTML() {
       if (mode === 'local') return touchDev
-        ? '<p class="bd-keys">Telefonu yan çevirin. Sol taraftaki tuşlar 🪳 Böcek\'i, sağ taraftakiler 💃 Diva\'yı yönetir.</p>'
-        : '<p class="bd-keys">🪳 Böcek: <kbd>A</kbd> <kbd>D</kbd> yürü, <kbd>W</kbd> zıpla, <kbd>S</kbd> eylem · 💃 Diva: <kbd>←</kbd> <kbd>→</kbd> yürü, <kbd>↑</kbd> zıpla, <kbd>↓</kbd> şarkı / eylem</p>';
+        ? '<p class="bd-keys">Telefonu yan çevirin. Sol taraftaki tuşlar 🪳 Abi\'yi, sağ taraftakiler 💅 Diva\'yı yönetir.</p>'
+        : '<p class="bd-keys">🪳 Abi: <kbd>A</kbd> <kbd>D</kbd> yürü, <kbd>W</kbd> zıpla, <kbd>S</kbd> eylem · 💅 Diva: <kbd>←</kbd> <kbd>→</kbd> yürü, <kbd>↑</kbd> zıpla, <kbd>↓</kbd> şarkı / eylem</p>';
       return touchDev ? '' : '<p class="bd-keys">Ok tuşları ya da <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ile yürü ve zıpla. <kbd>↓</kbd>, <kbd>S</kbd> ya da <kbd>E</kbd>: eylem (Diva için şarkı).</p>';
     }
 
@@ -467,8 +700,8 @@
           <h2 class="bd-display bd-h">Oda kur</h2>
           <p>Önce karakterini seç. Arkadaşın öbür karakterle oynayacak.</p>
           <div class="bd-pick">
-            <button class="bd-chr" data-ch="0"><canvas width="160" height="110"></canvas><b class="bd-display">Hamam Böceği</b><small>Dar çatlaklardan geçer, duvarlara tırmanır. Çamurdan korkmaz, ilaçtan korkar.</small></button>
-            <button class="bd-chr" data-ch="1"><canvas width="160" height="110"></canvas><b class="bd-display">Diva</b><small>Yüksek zıplar, notasıyla cam kırar, mikrofonları açar. İlaçtan korkmaz, çamurdan korkar.</small></button>
+            <button class="bd-chr" data-ch="0"><canvas width="160" height="110"></canvas><b class="bd-display">Atletli Abi</b><small>Dar çatlaklardan geçer, duvarlara tırmanır. Çamur umurunda değil, böcek ilacından korkar.</small></button>
+            <button class="bd-chr" data-ch="1"><canvas width="160" height="110"></canvas><b class="bd-display">Diva</b><small>Yüksek zıplar, notasıyla cam kırar, mikrofonları açar. "Bana ilaç işlemez, ben divayım" der ama çamura basamaz.</small></button>
           </div>
         </div></div>`;
       paintPick();
@@ -725,6 +958,9 @@
       buildPlayUI();
       game.static = buildStatic(lv, 2, xm);
       if (L.tip) { showSign('💡 ' + L.tip); game.tipUntil = performance.now() + 7000; }
+      game.bub = [null, null]; game.sayQ = []; game.sayCd = [0, 0]; game.idleAt = performance.now() + 18000; game.prev = null;
+      (L.say || []).forEach(([ch, text], i) => game.sayQ.push({ at: performance.now() + 900 + i * 3000, ch, text }));
+      if (save.music && save.sound) music.start();
       game.raf = requestAnimationFrame(frame);
     }
 
@@ -745,6 +981,7 @@
     }
 
     function stopGame() {
+      music.stop(); voice.stop();
       if (game) { cancelAnimationFrame(game.raf); game = null; }
     }
 
@@ -758,7 +995,7 @@
       const online = mode !== 'local';
       const pads = mode === 'local'
         ? `<div class="bd-pad left" data-p="0"><div class="bd-padrow"><button data-k="l">◀</button><button data-k="r">▶</button></div><div class="bd-padrow"><button data-k="j">⤒</button><button data-k="a">✋</button></div><span class="bd-padtag">🪳</span></div>
-           <div class="bd-pad right" data-p="1"><div class="bd-padrow"><button data-k="l">◀</button><button data-k="r">▶</button></div><div class="bd-padrow"><button data-k="j">⤒</button><button data-k="a">🎤</button></div><span class="bd-padtag">💃</span></div>`
+           <div class="bd-pad right" data-p="1"><div class="bd-padrow"><button data-k="l">◀</button><button data-k="r">▶</button></div><div class="bd-padrow"><button data-k="j">⤒</button><button data-k="a">🎤</button></div><span class="bd-padtag">💅</span></div>`
         : `<div class="bd-pad left" data-p="${myCh}"><div class="bd-padrow"><button data-k="l">◀</button><button data-k="r">▶</button></div></div>
            <div class="bd-pad right" data-p="${myCh}"><div class="bd-padrow"><button data-k="a">${myCh ? '🎤' : '✋'}</button><button data-k="j">⤒</button></div></div>`;
       root.innerHTML = `
@@ -772,7 +1009,9 @@
             <span class="bd-stat" data-s="n">🎵 0/${items.n}</span>
             ${online ? `<span class="bd-stat bd-net" data-s="net" title="Oda ${esc(code)}">🟢 ${esc(code)}</span>` : ''}
             <button class="bd-ib" data-act="restart" title="Baştan başla" aria-label="Baştan başla" ${mode === 'guest' ? 'hidden' : ''}>⟲</button>
-            <button class="bd-ib" data-act="sound" title="Ses" aria-label="Ses">${save.sound ? '🔊' : '🔈'}</button>
+            <button class="bd-ib" data-act="music" title="Müzik" aria-label="Müzik" aria-pressed="${save.music}">${save.music ? '🎶' : '🔇'}</button>
+            <button class="bd-ib" data-act="voice" title="Replikleri sesli oku" aria-label="Replikleri sesli oku" aria-pressed="${save.voice}">${save.voice ? '🗣️' : '🤐'}</button>
+            <button class="bd-ib" data-act="sound" title="Ses efektleri" aria-label="Ses efektleri">${save.sound ? '🔊' : '🔈'}</button>
           </div>
           <div class="bd-sign" hidden></div>
           <div class="bd-toast" hidden></div>
@@ -787,7 +1026,9 @@
         showLevels();
       });
       root.querySelector('[data-act="restart"]').addEventListener('click', () => { if (mode !== 'guest') { resetRun(); flashMsg('Baştan başladınız'); } });
-      root.querySelector('[data-act="sound"]').addEventListener('click', e => { save.sound = !save.sound; persist(); e.currentTarget.textContent = save.sound ? '🔊' : '🔈'; });
+      root.querySelector('[data-act="sound"]').addEventListener('click', e => { save.sound = !save.sound; persist(); e.currentTarget.textContent = save.sound ? '🔊' : '🔈'; if (!save.sound) music.stop(); else if (save.music) music.start(); });
+      root.querySelector('[data-act="music"]').addEventListener('click', e => { audio.unlock(); save.music = !save.music; persist(); e.currentTarget.textContent = save.music ? '🎶' : '🔇'; e.currentTarget.setAttribute('aria-pressed', save.music); if (save.music && save.sound) music.start(); else music.stop(); });
+      root.querySelector('[data-act="voice"]').addEventListener('click', e => { save.voice = !save.voice; persist(); e.currentTarget.textContent = save.voice ? '🗣️' : '🤐'; e.currentTarget.setAttribute('aria-pressed', save.voice); if (!save.voice) voice.stop(); else say(1, 'Sesim açıldı, ben divayım!', true); });
       // dokunmatik tuşlar
       root.querySelectorAll('.bd-pad button').forEach(b => {
         const pi = +b.closest('.bd-pad').dataset.p, k = b.dataset.k;
@@ -1011,6 +1252,7 @@
     function die(p, why) {
       if (game.dead > 0 || game.won) return;
       game.dead = 0.9; game.deadWho = p.ch;
+      const dl = why === 's' ? LINES.die['s' + p.ch] : LINES.die[why]; if (dl) say(dl[0], dl[1], true);
       p.alive = false;
       sfx('die');
       burst(p.x + p.w / 2, p.y + p.h / 2, p.ch ? '#ff3ea5' : '#8a4b22', 16);
@@ -1096,7 +1338,7 @@
       const next = nextLevel(L);
       const ctrl = mode !== 'guest';
       modal(`
-        <div class="bd-winart">🪳💃</div>
+        <div class="bd-winart">🪳💅</div>
         <h3 class="bd-display">${L.tut ? 'Eğitim tamam!' : 'Sahneye yetiştiniz!'}</h3>
         <div class="bd-bigstars">${starsHTML(w.stars)}</div>
         <ul class="bd-why">
@@ -1150,12 +1392,68 @@
       }
       // tabela / ipucu
       updateSign();
+      watchEvents();
       // HUD
       const tk = g.lv.items.filter(i => i.t === 'k' && i.got).length, tn = g.lv.items.filter(i => i.t === 'n' && i.got).length;
       g.hud.time.textContent = '⏱ ' + fmt(g.t);
       g.hud.k.textContent = `🍞 ${tk}/${g.itemTotal.k}`;
       g.hud.n.textContent = `🎵 ${tn}/${g.itemTotal.n}`;
       if (!document.hidden) render(now / 1000);
+    }
+
+    // ---------------- konuşma balonları
+    function say(ch, text, force) {
+      const g = game; if (!g || !g.bub) return;
+      const now = performance.now();
+      if (!force && now < g.sayCd[ch]) return;
+      g.bub[ch] = { text, until: now + 1200 + text.length * 70 };
+      g.sayCd[ch] = now + 3500;
+      voice.speak(text, ch);
+    }
+    function sayLater(ch, text, ms) { if (game && game.sayQ) game.sayQ.push({ at: performance.now() + ms, ch, text }); }
+    function watchEvents() {
+      const g = game, lv = g.lv, now = performance.now();
+      g.sayQ = g.sayQ.filter(q => { if (now >= q.at) { say(q.ch, q.text, true); return false; } return true; });
+      const cur = {
+        glass: lv.glass.filter(x => x.broken).length, items: lv.items.filter(x => x.got).length,
+        trig: lv.trig.map(t => t.on), won: !!g.won, run: g.run,
+      };
+      const pv = g.prev; g.prev = cur;
+      if (!pv || pv.run !== cur.run) return;
+      if (cur.glass > pv.glass) { const l = pick(LINES.glass); say(l[0], l[1], true); if (Math.random() < 0.7) sayLater(LINES.glassReply[0], LINES.glassReply[1], 1300); }
+      lv.trig.forEach((t, i) => {
+        if (cur.trig[i] === pv.trig[i]) return;
+        if (t.type === 'mic') { say(LINES.mic[0], LINES.mic[1]); return; }
+        if (!cur.trig[i] && t.type === 'plate') return;
+        const c0 = t.cells[0], cx = c0.c * T + T / 2, cy = c0.r * T + T / 2;
+        const near = g.pl.slice().sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
+        const set = t.type === 'plate' ? LINES.plate : LINES.lever;
+        const l = set[near ? near.ch : 0]; say(l[0], l[1]);
+      });
+      if (cur.items > pv.items && Math.random() < 0.35) { const l = pick(LINES.item); say(l[0], l[1]); }
+      if (cur.won && !pv.won) { say(LINES.win[0][0], LINES.win[0][1], true); sayLater(LINES.win[1][0], LINES.win[1][1], 1400); }
+      if (now > g.idleAt) { g.idleAt = now + 16000 + Math.random() * 8000; if (!g.won && g.dead <= 0) { const l = pick(LINES.idle); say(l[0], l[1]); } }
+    }
+    function drawBubbles(c, ox, oy, sc, cw, ch) {
+      const g = game, now = performance.now();
+      c.font = '700 13px Nunito, system-ui, sans-serif';
+      g.pl.forEach((p, i) => {
+        const b = g.bub[i];
+        if (!b || now > b.until || p.x === undefined) { if (b && now > b.until) g.bub[i] = null; return; }
+        const words = b.text.split(' '), lines = []; let line = '';
+        words.forEach(w => { const tt = line ? line + ' ' + w : w; if (c.measureText(tt).width > 170 && line) { lines.push(line); line = w; } else line = tt; });
+        if (line) lines.push(line);
+        const w = Math.max(...lines.map(l => c.measureText(l).width)) + 18, h = lines.length * 16 + 12;
+        const px = ox + (p.x + p.w / 2) * sc, py = oy + (p.y - (p.ch ? 22 : 18)) * sc;
+        let bx = clamp(px - w / 2, 6, cw - w - 6), by = clamp(py - h - 10, 50, ch - h - 6);
+        c.fillStyle = p.ch ? '#fff0f8' : '#fffdf5'; c.strokeStyle = p.ch ? '#ff4fb0' : '#8a4b22'; c.lineWidth = 2;
+        c.beginPath(); c.roundRect ? c.roundRect(bx, by, w, h, 10) : c.rect(bx, by, w, h); c.fill(); c.stroke();
+        const tx = clamp(px, bx + 12, bx + w - 12);
+        c.beginPath(); c.moveTo(tx - 6, by + h - 1); c.lineTo(tx, Math.min(by + h + 9, py)); c.lineTo(tx + 6, by + h - 1); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(tx - 6, by + h); c.lineTo(tx, Math.min(by + h + 9, py)); c.lineTo(tx + 6, by + h); c.stroke();
+        c.fillStyle = '#2a2230'; c.textAlign = 'left'; c.textBaseline = 'top';
+        lines.forEach((l, k) => c.fillText(l, bx + 9, by + 7 + k * 16));
+      });
     }
 
     function updateSign() {
@@ -1352,6 +1650,9 @@
       });
       c.globalAlpha = 1;
 
+      // konuşma balonları (ekran ölçeğinde, telefonda da okunur)
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawBubbles(c, ox, oy, sc, cw, ch);
       // ölüm karartması
       if (g.dead > 0) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = `rgba(20,10,30,${0.5 * (1 - g.dead / 0.9)})`; c.fillRect(0, 0, cw, ch); }
     }
@@ -1385,16 +1686,16 @@
     category: 'aksiyon',
     short: '2 kişilik ortak macera',
     tags: ['2 kişilik', 'ortak', 'çevrimiçi', 'oda kodu', 'platform', 'bulmaca'],
-    description: 'Diva\'nın konseri tarihi hamamda ve sahneye yetişmek için Hamam Böceği\'yle el ele vermesi gerek! Böcek dar çatlaklardan geçer ve duvarlara tırmanır, Diva yüksek notasıyla camları kırar, mikrofonları açar. Düğmelere basıp kolları çevirerek birbirinize yol açın. Aynı cihazda iki kişi ya da oda koduyla çevrimiçi oynanır.',
+    description: 'Sosyal medyanın konuşan hamam böcekleri oyunda! Atletli Abi ile çantalı Diva lavabo altından bakkala, "Duktur yok mu?" hastanesinden otobüse yol alıyor. Abi dar çatlaklardan geçer ve duvarlara tırmanır, Diva yüksek notasıyla camları kırar, mikrofonları açar. Düğmelere basıp kolları çevirerek birbirinize yol açın. Aynı cihazda iki kişi ya da oda koduyla çevrimiçi oynanır.',
     howTo: [
       'Aynı cihazda oynayacaksanız "Aynı cihazda"yı seçin. Ayrı cihazlardaysanız biriniz "Oda kur" deyip kodu söylesin, öbürü "Koda katıl" ile kodu yazsın.',
-      'Hamam Böceği dar yerlerden geçer, duvara doğru basılı tutunca tırmanır. Mor böcek ilacına dokunmamalı.',
+      'Atletli Abi dar yerlerden geçer, duvara doğru basılı tutunca tırmanır. Mor böcek ilacına dokunmamalı.',
       'Diva yüksek zıplar, eylem tuşuyla şarkı söyleyip camları kırar ve 🎤 mikrofonları açar. Kahverengi çamura basmamalı.',
       'Düğmeler biri üstünde durdukça, kollar eylem tuşuyla çevrilince kapıları ve asansörleri çalıştırır. Buhar ızgaralarından ikiniz de uzak durun.',
-      'Böcek 🕳️ deliğe, Diva ⭐ kapısına ulaşınca bölüm biter. Tüm 🍞 ve 🎵 toplanır ve süre yetişirse 3 yıldız!',
+      'Abi 🕳️ deliğe, Diva ⭐ kapısına ulaşınca bölüm biter. Tüm 🍞 ve 🎵 toplanır ve süre yetişirse 3 yıldız!',
     ],
     controls: [
-      ['<kbd>A</kbd> <kbd>D</kbd> / <kbd>W</kbd> / <kbd>S</kbd>', 'Böcek: yürü / zıpla / eylem (aynı cihazda)'],
+      ['<kbd>A</kbd> <kbd>D</kbd> / <kbd>W</kbd> / <kbd>S</kbd>', 'Abi: yürü / zıpla / eylem (aynı cihazda)'],
       ['<kbd>←</kbd> <kbd>→</kbd> / <kbd>↑</kbd> / <kbd>↓</kbd>', 'Diva: yürü / zıpla / şarkı ve eylem (aynı cihazda)'],
       ['Ok tuşları ya da WASD', 'Çevrimiçi oyunda kendi karakterin'],
       ['<kbd>R</kbd>', 'Bölümü baştan başlat'],
