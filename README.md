@@ -87,3 +87,8 @@ Bölüm kaydında `yb: true` olan bölümler baştan açıktır ve haritada en �
 - Çevrimiçi: odayı kuran 4 harfli kod alır, öbürü kodu yazıp katılır. Claude artifact sayfasında platformun `room` yeteneği kullanılır (sayfa `capabilities: {room: {}}` ile yayınlanmalı, arkadaşın sayfaya erişimi olmalı). Başka yerlerde (GitHub Pages) PeerJS ile tarayıcıdan tarayıcıya WebRTC bağlantısı kurulur; kod herkese açık PeerJS sunucusunda ev sahibinin kimliği olur.
 - Odayı kuran taraf dünyanın sahibidir (düğmeler, kapılar, camlar, toplananlar, ölüm/bitiş); katılan sadece kendi karakterini yürütüp olayları yollar.
 - Yeni bölümden sonra `node tools/check-bocek-diva.js` ile haritayı denetleyin. Test için adrese `?bddebug` eklenirse durum `window.__bd` olarak açılır.
+
+## Gündem oyunları: Slime Atölyesi, Kar Tatili, Kargo Kaosu
+- **Slime Atölyesi** (`games/slime-atolyesi`): sipariş eklemek için `LEVELS` listesine `{ id, who, face, base, color: { renk: oran }, add: [...], say }` ekleyin. Renkler `COLORS`, süsler `ADDINS` içinde. `yb: true` yılbaşı siparişidir.
+- **Kar Tatili** (`games/kar-tatili`): gece eklemek için `LEVELS` listesine `{ id, name, target, time, trucks, truckSpeed, gust, bonus, melt, seed, intro }` ekleyin. Hedefi bir botla deneyip ayarlayın (iyi oynayan biri hedefin 5-20 puan üstüne çıkabilmeli).
+- **Kargo Kaosu** (`games/kargo-kaosu`): vardiya eklemek için `LEVELS` listesine `{ id, name, bins, count, speed, gap, fragile, ret, cat, lives, intro }` ekleyin. Şehirler `CITIES`, komik koli içerikleri `STUFF` içinde.
