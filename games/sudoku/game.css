@@ -22,6 +22,11 @@
 .sd-total b { color: var(--sd-sun); font-weight: 400; }
 .sd-resume { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.12); border-radius: 16px; padding: 10px 12px 10px 16px; margin-bottom: 16px; flex-wrap: wrap; }
 .sd-resume span { flex: 1; min-width: 160px; font-weight: 700; }
+.sd-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; max-width: 460px; }
+.sd-size { padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,.12); color: #fff !important; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 2px solid transparent !important; }
+.sd-size b { font-size: 1.35rem; line-height: 1.1; font-weight: 600; }
+.sd-size small { font-size: .78rem; font-weight: 700; opacity: .85; }
+.sd-size[aria-pressed="true"] { background: rgba(255,255,255,.22); border-color: #fff !important; }
 .sd-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .sd-tab { padding: 8px 14px; border-radius: 99px; background: rgba(255,255,255,.14); color: #fff !important; font-weight: 800; font-size: .92rem; display: flex; gap: 8px; align-items: center; }
 .sd-tab small { font-weight: 700; opacity: .8; font-variant-numeric: tabular-nums; }
@@ -75,6 +80,16 @@
 @keyframes sd-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes sd-wave { 0% { background: var(--sd-paper); } 40% { background: #bfeccf; } 100% { background: var(--sd-paper); } }
 .sd-notes { position: absolute; inset: 1px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); font-family: "Nunito", system-ui, sans-serif; font-weight: 800; font-size: calc(var(--sd-size) * .024); color: #5a6b76; }
+/* 6×6: 2 sütun × 3 satır kutu, her kutu 2 satır × 3 sütun; rakamlar daha büyük */
+.sd-n6 .sd-board { grid-template-columns: repeat(2, 1fr); }
+.sd-n6 .sd-box { grid-template-rows: repeat(2, 1fr); }
+.sd-n6 .sd-box:nth-child(n) { border-radius: 0; }
+.sd-n6 .sd-box:nth-child(1) { border-top-left-radius: 9px; } .sd-n6 .sd-box:nth-child(2) { border-top-right-radius: 9px; }
+.sd-n6 .sd-box:nth-child(5) { border-bottom-left-radius: 9px; } .sd-n6 .sd-box:nth-child(6) { border-bottom-right-radius: 9px; }
+.sd-n6 .sd-cell { font-size: calc(var(--sd-size) * .095); }
+.sd-n6 .sd-notes { grid-template-rows: repeat(2, 1fr); font-size: calc(var(--sd-size) * .036); }
+.sd-n6 .sd-nums { grid-template-columns: repeat(6, 1fr); }
+.sd-n6 .sd-num { aspect-ratio: 1; }
 .sd-notes span { display: grid; place-items: center; border-radius: 3px; }
 .sd-notes span.hl { background: var(--sd-blue); color: #fff; }
 
@@ -91,7 +106,7 @@
 .sd-tool .sd-onoff { position: absolute; top: -6px; right: -4px; font-size: .62rem; padding: 1px 5px; border-radius: 99px; background: rgba(0,0,0,.35); }
 .sd-tool[aria-pressed="true"] .sd-onoff { background: var(--sd-ok); color: #fff; }
 .sd-nums { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
-.sd-main.wide .sd-nums { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sd-main.wide .sd-nums, .sd-n6 .sd-main.wide .sd-nums { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .sd-num { background: var(--sd-paper); color: var(--sd-blue) !important; border-radius: 12px; aspect-ratio: 3 / 4; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: "Fredoka", "Trebuchet MS", sans-serif; font-weight: 600; font-size: clamp(1.1rem, calc(var(--sd-size) * .07), 2rem); line-height: 1; box-shadow: 0 3px 0 rgba(0,0,0,.25); transition: transform .08s ease; min-width: 0; }
 .sd-main.wide .sd-num { aspect-ratio: 1; font-size: 1.9rem; }
 .sd-num small { font-family: "Nunito", system-ui, sans-serif; font-size: .62rem; font-weight: 800; color: var(--sd-muted); margin-top: 3px; }
@@ -127,10 +142,10 @@
 .sd-best { font-size: .82rem !important; font-weight: 800; color: var(--sd-sea) !important; }
 
 /* ---------- Yılbaşı bulmacaları (tema açık/kapalı fark etmez) ---------- */
-.sd-tab[data-tab="yilbasi"] { background: #d62f3a; }
-.sd-tab[data-tab="yilbasi"][aria-pressed="true"] { background: #fff; color: #b3242f !important; box-shadow: 0 0 0 3px #d62f3a; }
-.sd-level[data-go^="yilbasi"] { border-top: 4px solid #d62f3a; background: linear-gradient(#fff, var(--sd-paper)); }
-.sd-level[data-go^="yilbasi"] .sd-level-num::before { content: "🎄 "; font-size: .7em; }
+.sd-tab[data-tab$="yilbasi"] { background: #d62f3a; }
+.sd-tab[data-tab$="yilbasi"][aria-pressed="true"] { background: #fff; color: #b3242f !important; box-shadow: 0 0 0 3px #d62f3a; }
+.sd-level[data-go^="yilbasi"], .sd-level[data-go^="mini-yilbasi"] { border-top: 4px solid #d62f3a; background: linear-gradient(#fff, var(--sd-paper)); }
+.sd-level[data-go^="yilbasi"] .sd-level-num::before, .sd-level[data-go^="mini-yilbasi"] .sd-level-num::before { content: "🎄 "; font-size: .7em; }
 html .sd-root.sd-yb {
   --sd-sel: #ffd66b; --sd-same: #ffe3e6; --sd-peer: #e8f0f7; --sd-blue: #17704a;
   background:
