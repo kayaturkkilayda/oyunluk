@@ -58,6 +58,9 @@ Portal.register({
 ## Kim Nerede?'ye bölüm eklemek
 `games/kim-nerede/levels.js` içindeki `LEVELS` listesine ekleyin: `grid` (oda harfleri), `objs` (eşyalar, `OBJ` tablosuna bakın), `people` (sonuncusu kurban), `sol` ve `clues` (`['room', kişi, 'S']`, `['side', kişi, 'B']` gibi). Katil, kurbanla aynı odadaki tek kişi olmalı. `node tools/check-puzzles.js` tek çözümü doğrular.
 
+## İngilizce Çengel Bulmaca'ya bulmaca eklemek
+`games/cengel/levels.js` içindeki `LEVELS` listesine `{ id, diff, title, emoji, target, words }` ekleyin; her kelime `['CEVAP', 'Türkçe ipucu', 'English clue']`. Sonra `node tools/cengel-build.js` ızgarayı üretir (`games/cengel/layouts.js`), `node tools/check-cengel.js` her ızgarayı denetler (kesişen harfler, istenmeyen kelime, bağlılık, iki dilde ipucu). Bir kelime yerleşmiyorsa başka kelimelerle daha çok harf paylaşan bir kelimeyle değiştirin.
+
 ## Yerelde çalıştırma
 ```
 python3 -m http.server 8000
