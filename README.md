@@ -43,7 +43,7 @@ Portal.register({
 `games/farki-bul/game.js` içinde `SCENES` nesnesine sahneyi kuran bir fonksiyon (arka plan + nesne listesi) ve `LEVELS` dizisine bir kayıt (ad, zorluk, sahne, seed, en küçük fark boyutu, 3 yıldız süresi) ekleyin. 7 fark sahnedeki nesnelerden otomatik seçilir; `seed` değiştirmek farklı farklar üretir.
 
 ## Sudoku'ya bulmaca eklemek
-`games/sudoku/game.js` içinde `DIFFS` listesindeki bir zorluğun `count` değerini artırın. Bulmacalar sabit tohumdan tarayıcıda üretilir ve her birinin tek çözümü vardır; `clues` o zorluktaki hedef ipucu rakam sayısıdır.
+`games/sudoku/game.js` içinde `DIFFS` listesindeki bir zorluğun `count` değerini artırın (`size: 6` olanlar 6×6 tahtadır; yeni zorlukları listenin sonuna ekleyin ki eski bulmacalar değişmesin). Bulmacalar sabit tohumdan tarayıcıda üretilir ve her birinin tek çözümü vardır; `clues` o zorluktaki hedef ipucu rakam sayısıdır.
 
 ## Düzenle'ye bölüm eklemek
 `games/duzenle/art.js` içinde:
