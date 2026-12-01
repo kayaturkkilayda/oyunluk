@@ -140,3 +140,37 @@
     radial-gradient(circle at 15% 0%, #c13a44 0, #8e1f2a 38%, #2a1420 100%);
 }
 .dd-root.dd-yb .dd-paper { border-top: 4px solid #1d6e47; }
+
+/* ---------- telefon: sekmeler (Dosya / İpucu ve defter / Suçla) ---------- */
+.dd-tabs { display: none; }
+@container (max-width: 859px) {
+  .dd-tabs { display: flex; gap: 4px; padding: 6px 8px 0; background: rgba(10,6,16,.35); }
+  .dd-tab { flex: 1; padding: 9px 4px; border-radius: 12px 12px 0 0; background: rgba(255,255,255,.1); color: #fff !important; font-weight: 800; font-size: .82rem; white-space: nowrap; }
+  .dd-tab[aria-selected="true"] { background: var(--dd-paper); color: var(--dd-ink) !important; }
+  .dd-col { display: contents; }
+  .dd-tut { order: 0; } .dd-story { order: 1; } [data-sec="defter"]:not(.dd-gridwrap) { order: 2; } .dd-gridwrap { order: 3; } .dd-cast { order: 4; } .dd-accuse { order: 5; }
+  .dd-body[data-show="dosya"] [data-sec]:not([data-sec~="dosya"]),
+  .dd-body[data-show="defter"] [data-sec]:not([data-sec~="defter"]),
+  .dd-body[data-show="suc"] [data-sec]:not([data-sec~="suc"]) { display: none; }
+  .dd-body[data-show="defter"] .dd-cast .dd-items { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .dd-body[data-show="defter"] .dd-cast .dd-item { padding: 3px 6px; }
+  .dd-body[data-show="defter"] .dd-cast .dd-emo { font-size: 1.15rem; }
+}
+@container (max-width: 520px) { .dd-rh small { display: inline; } .dd-grid.g4 .dd-rh small { display: none; } }
+
+/* ---------- eğitim ---------- */
+.dd-tutcard { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; margin: 10px 0 4px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, #ffe08a, #e7b84a); color: var(--dd-ink) !important; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
+.dd-tutcard span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.dd-tutcard b { font-size: 1.15rem; }
+.dd-tutcard small { font-weight: 700; opacity: .8; }
+.dd-tutico { font-size: 2rem; }
+.dd-tutgo { width: 40px; height: 40px; border-radius: 50%; background: var(--dd-wine); color: #fff; display: grid; place-items: center; }
+.dd-tut { position: sticky; top: 0; z-index: 4; background: #fff8dc; border: 3px solid var(--dd-gold); border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 16px rgba(0,0,0,.35); grid-column: 1 / -1; }
+.dd-tut p { margin: 4px 0 8px; line-height: 1.5; }
+.dd-tutnum { font-size: .75rem; font-weight: 800; color: var(--dd-muted); }
+.dd-tutbtns { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dd-link.dark { color: var(--dd-muted) !important; }
+.dd-btn.small { padding: 8px 14px; font-size: .9rem; }
+.dd-cell.tut-target { box-shadow: inset 0 0 0 3px var(--dd-gold); animation: dd-glow 1s infinite; }
+.dd-tips { text-align: left; margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+@keyframes dd-glow { 50% { background: #fff1b8; } }
