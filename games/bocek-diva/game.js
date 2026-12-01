@@ -217,17 +217,17 @@
 
   // ---------------------------------------------------------------- replikler
   const LINES = {
-    glass: [[1, 'Laaaa! ♪'], [1, 'Ben divayım! ♪'], [1, 'Cam mı? Hangi cam?']],
+    glass: [[1, 'Laaaaaa! ♪'], [1, 'Ben divayım! ♪'], [1, 'Cam mı? Hangi cam?']],
     glassReply: [0, 'Ha iyi şey diva!'],
     plate: [[0, 'Tutuyorum abi, geç!'], [1, 'Bir diva beklemez ama tamam, geç.']],
     lever: [[0, 'Gözüm, şuraları bir aydınlat hele!'], [1, 'Kolu da ben çevirdim, divayım ben.']],
     mic: [1, 'Anons! Diva geldi, yol açın!'],
-    die: { p: [0, 'İyiyim kanka... değilim.'], m: [1, 'Elbisem!! Daha yeni aldım!'], s0: [0, 'Yandım abi!'], s1: [1, 'Fönüm bozuldu!'] },
+    die: { p: [0, 'Aaaaa! İlaç abi, ilaç! İyiyim kanka... değilim.'], m: [1, 'Aaaaa! Elbisem!! Daha yeni aldım!'], s0: [0, 'Aaaaa! Yandım abi!'], s1: [1, 'Aaaaa! Fönüm bozuldu!'] },
     item: [[0, 'Kırıntı! Oh be.'], [1, 'Bu nota bana yakışır.']],
     win: [[0, 'Makarayız abi!'], [1, 'Divalar her zaman kazanır 💅']],
     idle: [
       [0, 'Böceğiz abi, makarayız di mi abi?'], [0, 'Kirası üç ekmek kırıntısı, depozito ayrı.'], [0, 'İyiyim kanka, sen?'], [0, 'Diva, yol ver abi!'],
-      [1, 'Ben divayım!'], [1, 'Bana terlik atan daha doğmadı.'], [1, 'Kirpiklerim takma değil abi.'], [1, 'Dukturrr yok mu? Tırnağım kırıldı!'],
+      [1, 'Ben divayım!'], [1, 'Bana terlik atan daha doğmadı.'], [1, 'Kirpiklerim takma değil abi.'], [1, 'Duktuuur! Duktur yok mu?! Tırnağım kırıldı!'], [0, 'Abiii! Bekle beni abi!'],
     ],
   };
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -246,36 +246,45 @@
       const male = all.find(v => MALE.test(v.name) && v !== fem) || null;
       pick = {
         diva: fem || all[0], divaPitch: fem ? 1.25 : 1.75,
-        abi: male || (fem ? all.find(v => v !== fem) : null) || all[0], abiPitch: male ? 0.85 : 0.5,
+        abi: male || (fem ? all.find(v => v !== fem) : null) || all[0], abiPitch: male ? 0.6 : 0.3,
       };
-      if (pick.abi === pick.diva) { pick.abiPitch = 0.5; pick.divaPitch = fem ? 1.2 : 1.6; }
+      if (pick.abi === pick.diva) { pick.abiPitch = 0.25; pick.divaPitch = fem ? 1.3 : 1.7; }
       return pick;
     };
     if (window.speechSynthesis) { find(); try { speechSynthesis.addEventListener('voiceschanged', () => { pick = null; find(); }); } catch (e) { /* eski tarayıcı */ } }
-    // Claude sayfasında platformun doğal yapay zekâ sesleri (tts) kullanılır; yoksa tarayıcının sesi.
-    let tts = null, ttsOff = false;
-    if (window.claude && typeof window.claude.use === 'function') window.claude.use('tts').then(t => { tts = t; }).catch(() => {});
+    // Replik cümle parçalarına bölünür; her parça kendi tonuyla okunur: ünlemde bağırır (hızlı, tiz, yüksek),
+    // soruda sesi yükselir, "..." da yavaşlar, uzatılmış harflerde (Aaaa, dukturrr) çığlık atar.
+    let queued = 0;
+    function chunks(text) {
+      const out = [], re = /[^.!?,…]+[.!?,…]*/g; let m;
+      while ((m = re.exec(text))) { const t = m[0].trim(); if (t) out.push(t); }
+      return out.length ? out : [text];
+    }
+    function style(t, ch, base) {
+      const shout = /!/.test(t) || /(\p{L})\1\1/u.test(t) || (t.length > 2 && t === t.toLocaleUpperCase('tr') && /\p{L}/u.test(t));
+      const ask = /\?/.test(t), sigh = /\.\.\.|…/.test(t);
+      let pitch = base.pitch + (Math.random() - 0.5) * 0.16, rate = base.rate + (Math.random() - 0.5) * 0.1, volume = 0.9;
+      if (shout) { pitch += ch ? 0.3 : 0.25; rate += 0.3; volume = 1; }
+      if (ask) pitch += 0.2;
+      if (sigh) { rate -= 0.25; pitch -= 0.1; }
+      return { pitch: Math.max(0.1, Math.min(2, pitch)), rate: Math.max(0.6, Math.min(1.8, rate)), volume };
+    }
     return {
       speak(text, ch) {
-        if (!save.voice) return;
-        const clean = text.replace(/[^\p{L}\p{N}\s.,!?'’-]/gu, '').trim();
-        if (!clean) return;
-        if (tts && !ttsOff) {
-          tts.speak([{ text: clean, voice: ch ? 'airy' : 'rounded', language: 'tr', rate: ch ? 1.05 : 0.95 }]).catch(e => {
-            const code = e && e.code;
-            if (code === 'not_granted' || code === 'unavailable') ttsOff = 'quiet'; // izleyici kapattı: başka yoldan okuma
-          });
-          return;
-        }
-        if (ttsOff === 'quiet' || !window.speechSynthesis) return;
-        if (speechSynthesis.pending) return;
-        const u = new SpeechSynthesisUtterance(clean);
-        u.lang = 'tr-TR'; const pk = find();
-        if (pk) { u.voice = ch ? pk.diva : pk.abi; u.pitch = ch ? pk.divaPitch : pk.abiPitch; } else u.pitch = ch ? 1.75 : 0.5;
-        u.rate = ch ? 1.02 : 0.95; u.volume = 0.95;
-        try { speechSynthesis.speak(u); } catch (e) { /* yok */ }
+        if (!save.voice || !window.speechSynthesis) return;
+        const clean = text.replace(/[^\p{L}\p{N}\s.,!?'’…-]/gu, '').replace(/(\p{L})\1{3,}/gu, '$1$1$1').trim();
+        if (!clean || queued > 4) return;
+        const pk = find();
+        const base = { pitch: pk ? (ch ? pk.divaPitch : pk.abiPitch) : (ch ? 1.7 : 0.35), rate: ch ? 1.05 : 0.92 };
+        chunks(clean).forEach(t => {
+          const u = new SpeechSynthesisUtterance(t), st = style(t, ch, base);
+          u.lang = 'tr-TR'; if (pk) u.voice = ch ? pk.diva : pk.abi;
+          u.pitch = st.pitch; u.rate = st.rate; u.volume = st.volume;
+          queued++; u.onend = u.onerror = () => { queued = Math.max(0, queued - 1); };
+          try { speechSynthesis.speak(u); } catch (e) { queued = Math.max(0, queued - 1); }
+        });
       },
-      stop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } if (tts) tts.stop().catch(() => {}); },
+      stop() { queued = 0; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } },
     };
   }
 

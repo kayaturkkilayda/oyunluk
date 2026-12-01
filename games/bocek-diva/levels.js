@@ -82,7 +82,7 @@
     {
       id: 'cini', title: 'Duktur Yok mu?', diff: 'Kolay', target: 120, theme: 'hastane',
       tip: '🎤 Hastanenin anons mikrofonlarını sadece Diva açar: yakınında şarkı söylemesi yeter, araya duvar girse bile!',
-      say: [[0, 'Dukturrr yok mu dukturrr?!'], [1, 'Bağırma, migrenim tuttu. Anonsu ben yaparım, ben divayım.']],
+      say: [[0, 'Aaaaa! Duktuuur! Duktur yok mu?! Duktuuur!'], [1, 'Bağırma, migrenim tuttu. Anonsu ben yaparım, ben divayım.']],
       map: [
         '################################',
         '#.....####....A................#',
