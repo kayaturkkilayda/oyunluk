@@ -22,7 +22,7 @@
   ];
   const TRIG_COL = { a: '#e5484d', b: '#3e8ed0', c: '#2fa86b', e: '#f08c2e', f: '#9b59d0' };
   const GATE_SPEED = 2.6, LIFT_TILES_S = 2.2, BRIDGE_SPEED = 5;
-  const GLASS_R = 3.2 * T, MIC_R = 6 * T;
+  const GLASS_R = 3.2 * T, MIC_R = 7.5 * T;
   const STEAM_P = 3, STEAM_WARN = 1.3, STEAM_ON = 1.95;
   const DEATH = { p: 'Abi böcek ilacına bulaştı! 🤢', m: 'Diva\'nın elbisesi çamur oldu! 😱', s: 'Buhar çok sıcak! ♨️' };
 
@@ -234,7 +234,82 @@
 
   // Seslendirme: cihazdaki Türkçe seslerden Diva'ya kadın, Abi'ye erkek sesi seçer.
   // Cihazda tek Türkçe ses varsa ikisini perdeyle ayırır (Diva ince, Abi kalın).
-  function makeVoice(save) {
+  // Sahne akustiği: replik, geçtiği yerin sesiyle çalar (hamamda yankı, otobüste motor uğultusu,
+  // anonsta megafon, böcek ilacına/çamura düşünce boğulur gibi kısılır).
+  const SCENE_FX = {
+    lavabo: { rev: 0.35, wet: 0.22, echo: 0.07, fb: 0.3, lp: 9000 },
+    bakkal: { rev: 0.6, wet: 0.14, lp: 11000, bed: 'street' },
+    hastane: { rev: 1.1, wet: 0.3, lp: 9000, bed: 'hum' },
+    otobus: { rev: 0.3, wet: 0.16, lp: 7000, bed: 'engine' },
+    hamam: { rev: 2.6, wet: 0.55, echo: 0.18, fb: 0.28, lp: 6000, bed: 'drip' },
+    gala: { rev: 1.8, wet: 0.32, lp: 12000, bed: 'crowd' },
+  };
+  function makeSceneVoice(audio) {
+    const bufs = {}, irs = {};
+    let scene = 'hamam', srcs = [];
+    const ir = (a, sec) => {
+      const k = sec.toFixed(2); if (irs[k]) return irs[k];
+      const n = Math.floor(a.sampleRate * sec), b = a.createBuffer(2, n, a.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+      return (irs[k] = b);
+    };
+    const noiseBuf = (a, sec, brown) => {
+      const n = Math.floor(a.sampleRate * sec), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); let last = 0;
+      for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; last = brown ? (last + 0.02 * w) / 1.02 : w; d[i] = brown ? last * 3.5 : w; }
+      return b;
+    };
+    function bed(a, kind, t0, dur, out) {
+      if (!kind) return;
+      const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      s.buffer = noiseBuf(a, dur + 0.6, kind === 'engine' || kind === 'hum' || kind === 'crowd');
+      if (kind === 'engine') { f.type = 'lowpass'; f.frequency.value = 160; g.gain.value = 0.5; const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 7; lg.gain.value = 0.18; lfo.connect(lg).connect(g.gain); lfo.start(t0); lfo.stop(t0 + dur + 0.6); }
+      else if (kind === 'hum') { f.type = 'bandpass'; f.frequency.value = 120; f.Q.value = 4; g.gain.value = 0.12; }
+      else if (kind === 'crowd') { f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.6; g.gain.value = 0.1; }
+      else if (kind === 'street') { f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0.05; }
+      else { f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 8; g.gain.value = 0.03; }
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(g.gain.value || 0.05, t0 + 0.25);
+      g.gain.setValueAtTime(g.gain.value || 0.05, t0 + dur); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.55);
+      s.connect(f).connect(g).connect(out); s.start(t0); s.stop(t0 + dur + 0.6); srcs.push(s);
+      if (kind === 'drip') for (let i = 0; i < 3; i++) { const o = a.createOscillator(), og = a.createGain(), t = t0 + 0.2 + Math.random() * dur; o.frequency.setValueAtTime(1400 + Math.random() * 600, t); o.frequency.exponentialRampToValueAtTime(500, t + 0.08); og.gain.setValueAtTime(0.05, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); o.connect(og).connect(out); o.start(t); o.stop(t + 0.12); }
+    }
+    function play(a, buf, opt) {
+      const fx = SCENE_FX[scene] || SCENE_FX.hamam, t0 = a.currentTime + 0.02;
+      const src = a.createBufferSource(); src.buffer = buf;
+      const out = a.createGain(); out.gain.value = 0.95; out.connect(a.destination);
+      let node = src;
+      if (opt.mic) {
+        const hp = a.createBiquadFilter(), lp = a.createBiquadFilter(), ws = a.createWaveShaper(), cv = new Float32Array(256);
+        for (let i = 0; i < 256; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 3.5); }
+        hp.type = 'highpass'; hp.frequency.value = 550; lp.type = 'lowpass'; lp.frequency.value = 3400; ws.curve = cv;
+        node.connect(hp); hp.connect(ws); ws.connect(lp); node = lp;
+      }
+      const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = fx.lp; node.connect(lp); node = lp;
+      if (opt.sink) { lp.frequency.setValueAtTime(fx.lp, t0 + buf.duration * 0.45); lp.frequency.exponentialRampToValueAtTime(500, t0 + buf.duration); }
+      const dry = a.createGain(); dry.gain.value = 1 - fx.wet * 0.5; node.connect(dry).connect(out);
+      const cvr = a.createConvolver(), wet = a.createGain(); cvr.buffer = ir(a, fx.rev); wet.gain.value = fx.wet * (opt.mic ? 1.4 : 1); node.connect(cvr); cvr.connect(wet).connect(out);
+      if (fx.echo) { const d = a.createDelay(1), fb = a.createGain(), eg = a.createGain(); d.delayTime.value = fx.echo; fb.gain.value = fx.fb; eg.gain.value = 0.35; node.connect(d); d.connect(fb).connect(d); d.connect(eg).connect(out); }
+      bed(a, fx.bed, t0, buf.duration, out);
+      src.start(t0); srcs.push(src);
+    }
+    return {
+      set scene(v) { scene = v; },
+      stop() { srcs.forEach(s => { try { s.stop(); } catch (e) { /* bitti */ } }); srcs = []; },
+      // false dönerse çağıran düz <audio> ile çalar.
+      speak(url, opt) {
+        const a = audio && audio.ctx; if (!a || !window.fetch) return false;
+        this.stop();
+        const go = b => { try { play(a, b, opt); } catch (e) { /* ses yok */ } };
+        if (bufs[url] && bufs[url].duration) { go(bufs[url]); return true; }
+        if (bufs[url]) { bufs[url].then(go, () => { const el = new Audio(url); el.play().catch(() => {}); }); return true; }
+        bufs[url] = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+          .then(ab => new Promise((ok, no) => a.decodeAudioData(ab, ok, no))).then(b => (bufs[url] = b));
+        bufs[url].then(go, () => { delete bufs[url]; const el = new Audio(url); el.play().catch(() => {}); });
+        return true;
+      },
+    };
+  }
+  function makeVoice(save, audio) {
+    const scenic = makeSceneVoice(audio);
     const FEM = /yelda|filiz|seda|emel|zeynep|ayşe|ayse|elif|female|kad[ıi]n|google/i, MALE = /tolga|cem|ahmet|mehmet|emre|male|erkek/i;
     let pick = null;
     const find = () => {
@@ -273,11 +348,13 @@
     const FILES = window.BocekDivaSes || {}, BASE = 'games/bocek-diva/ses/';
     let cur = null;
     return {
-      speak(text, ch) {
+      set scene(v) { scenic.scene = v; },
+      speak(text, ch, opt) {
         if (!save.voice) return;
         const f = FILES[ch + '|' + text];
         if (f) {
           try { if (cur && !cur.ended) cur.pause(); } catch (e) { /* yok */ }
+          if (scenic.speak(BASE + f, opt || {})) return;
           cur = new Audio(BASE + f); cur.volume = 1;
           cur.play().catch(() => {});
           return;
@@ -295,7 +372,7 @@
           try { speechSynthesis.speak(u); } catch (e) { queued = Math.max(0, queued - 1); }
         });
       },
-      stop() { queued = 0; try { if (cur) cur.pause(); window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } },
+      stop() { queued = 0; scenic.stop(); try { if (cur) cur.pause(); window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } },
     };
   }
 
@@ -769,7 +846,7 @@
     const audio = makeAudio();
     const sfx = (n, a) => { if (save.sound) try { audio[n](a); } catch (e) { /* ses yok */ } };
     const music = withFileMusic(makeMusic(audio));
-    const voice = makeVoice(save);
+    const voice = makeVoice(save, audio);
     const touchDev = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 
     const root = document.createElement('div');
@@ -1400,7 +1477,7 @@
       if (!p.remote) singFx(p);
       const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
       lv.glass.forEach(g => { if (!g.broken && g.cells.some(c => Math.hypot(c.c * T + T / 2 - cx, c.r * T + T / 2 - cy) <= GLASS_R)) breakGlass(g); });
-      lv.trig.forEach(t => { if (t.type === 'mic' && t.cells.some(c => Math.hypot(c.c * T + T / 2 - cx, c.r * T + T / 2 - cy) <= MIC_R)) { t.on = !t.on; sfx('click'); burst(t.cells[0].c * T + 12, t.cells[0].r * T + 8, TRIG_COL[t.id], 10); } });
+      lv.trig.forEach(t => { if (t.type === 'mic' && t.cells.some(c => Math.hypot(c.c * T + T / 2 - cx, c.r * T + T / 2 - cy) <= MIC_R)) { if (t.on) return; t.on = true; sfx('click'); burst(t.cells[0].c * T + 12, t.cells[0].r * T + 8, TRIG_COL[t.id], 10); } });
     }
     function singFx(p) {
       sfx('sing');
@@ -1462,7 +1539,7 @@
     function die(p, why) {
       if (game.dead > 0 || game.won) return;
       game.dead = 0.7; game.deadWho = p.ch;
-      const dl = why === 's' ? LINES.die['s' + p.ch] : LINES.die[why]; if (dl) say(dl[0], dl[1], true);
+      const dl = why === 's' ? LINES.die['s' + p.ch] : LINES.die[why]; if (dl) say(dl[0], dl[1], true, { sink: why === 'p' || why === 'm' });
       p.alive = false;
       sfx('die');
       burst(p.x + p.w / 2, p.y + p.h / 2, p.ch ? '#ff3ea5' : '#8a4b22', 16);
@@ -1614,13 +1691,14 @@
     }
 
     // ---------------- konuşma balonları
-    function say(ch, text, force) {
+    function say(ch, text, force, opt) {
       const g = game; if (!g || !g.bub) return;
       const now = performance.now();
       if (!force && now < g.sayCd[ch]) return;
       g.bub[ch] = { text, until: now + 1200 + text.length * 70 };
       g.sayCd[ch] = now + 3500;
-      voice.speak(text, ch);
+      voice.scene = g.lv.L.theme || 'hamam';
+      voice.speak(text, ch, opt);
     }
     function sayLater(ch, text, ms) { if (game && game.sayQ) game.sayQ.push({ at: performance.now() + ms, ch, text }); }
     function watchEvents() {
@@ -1635,7 +1713,7 @@
       if (cur.glass > pv.glass) { const l = pick(LINES.glass); say(l[0], l[1], true); if (Math.random() < 0.7) sayLater(LINES.glassReply[0], LINES.glassReply[1], 1300); }
       lv.trig.forEach((t, i) => {
         if (cur.trig[i] === pv.trig[i]) return;
-        if (t.type === 'mic') { say(LINES.mic[0], LINES.mic[1]); return; }
+        if (t.type === 'mic') { say(LINES.mic[0], LINES.mic[1], false, { mic: true }); return; }
         if (!cur.trig[i] && t.type === 'plate') return;
         const c0 = t.cells[0], cx = c0.c * T + T / 2, cy = c0.r * T + T / 2;
         const near = g.pl.slice().sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];

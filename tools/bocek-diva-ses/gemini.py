@@ -56,6 +56,43 @@ STYLE = {
  "1|Kırmızı halı benim için serildi tabii.": "Kendini beğenmiş, fısıldar gibi yavaş ve havalı.",
  "1|Sesim açıldı, ben divayım!": "Sevinçle, coşkuyla, gururla.",
 }
+# Replik oyunda hangi anda geçiyor: model sahneyi bilince oyunculuk sahneye uyar.
+SCENE = {
+ "1|Laaaaaa! ♪": "Diva yüksek bir opera notasıyla önündeki camı tuzla buz ediyor.",
+ "1|Ben divayım! ♪": "Diva şarkı söyleyerek camı kırdı, kendine hayran.",
+ "1|Cam mı? Hangi cam?": "Diva az önce camı kırdı ama masum numarası yapıyor.",
+ "0|Ha iyi şey diva!": "Abi, Diva'nın camı kırmasına gülüyor.",
+ "0|Tutuyorum abi, geç!": "Abi ağır bir basınç düğmesinin üstünde duruyor, kapı açık kalsın diye kasılıyor.",
+ "1|Bir diva beklemez ama tamam, geç.": "Diva, Abi düğmeyi tutarken kapıdan geçiyor.",
+ "0|Gözüm, şuraları bir aydınlat hele!": "Abi karanlıkta kolu çekiyor, Diva'ya sesleniyor.",
+ "1|Kolu da ben çevirdim, divayım ben.": "Diva bir kolu çekti, hava atıyor.",
+ "1|Anons! Diva geldi, yol açın!": "Diva hastanenin anons mikrofonuna konuşuyor, sesi koridorlarda yankılanıyor.",
+ "0|Aaaaa! İlaç abi, ilaç! İyiyim kanka... değilim.": "Abi mor böcek ilacı gölüne düştü, zehirleniyor; önce panik, sonra yere yığılıyor.",
+ "1|Aaaaa! Elbisem!! Daha yeni aldım!": "Diva çamura düştü, pahalı elbisesi çamur oldu.",
+ "0|Aaaaa! Yandım abi!": "Abi kızgın buhar ızgarasından haşlandı.",
+ "1|Aaaaa! Fönüm bozuldu!": "Diva'nın üstüne kızgın buhar püskürdü, saçları dağıldı.",
+ "0|Kırıntı! Oh be.": "Abi yerde ekmek kırıntısı buldu, aç karnına sevinç.",
+ "1|Bu nota bana yakışır.": "Diva havada süzülen bir müzik notası topladı.",
+ "0|Makarayız abi!": "Bölümü bitirdiler, Abi zafer kutluyor.",
+ "1|Divalar her zaman kazanır 💅": "Bölümü bitirdiler, Diva alkış bekliyor.",
+ "0|Kirası üç ekmek kırıntısı, depozito ayrı.": "Abi beklerken lavabo altındaki deliği kiraya veriyormuş gibi şaka yapıyor.",
+ "1|Bana terlik atan daha doğmadı.": "Diva beklerken terlikle ezilmekten korkmadığını söylüyor.",
+ "1|Duktuuur! Duktur yok mu?! Tırnağım kırıldı!": "Diva'nın tırnağı kırıldı, hastanede doktor arıyor gibi abartıyor.",
+ "0|Abiii! Bekle beni abi!": "Abi geride kaldı, uzaktaki Diva'ya koşarak sesleniyor.",
+ "0|Böceğiz abi, makarayız di mi abi?": "Lavabo altında, yolculuğun başında Abi neşeli.",
+ "1|Makarayız da konserime geç kalmayalım. Ben divayım!": "Lavabo altında, Diva konserine yetişmek istiyor.",
+ "0|Diva, yol ver abi! Bakkal kapanmadan kırıntıları kapalım.": "Gece, mahalle bakkalının önünde, kepenk inmek üzere.",
+ "1|Divaya yol verilir, divadan yol istenmez.": "Bakkal önünde Diva yolu kapatmış, kibirle cevap veriyor.",
+ "0|Aaaaa! Duktuuur! Duktur yok mu?! Duktuuur!": "Hastane koridorunda Abi panikle doktor diye bağırıyor, ses koridorda yankılanıyor.",
+ "1|Bağırma, migrenim tuttu. Anonsu ben yaparım, ben divayım.": "Hastanede Diva, bağıran Abi'yi susturuyor, başı ağrıyor.",
+ "0|Şoför bey, müsait bir yerde inecek var!": "Kalabalık, sarsılan bir şehir otobüsünün arkasından Abi şoföre bağırıyor.",
+ "1|Ben ayakta gitmem abi, divayım ben.": "Tıklım tıklım otobüste Diva oturacak yer istiyor.",
+ "0|Gözüm, şuraları bir aydınlat hele! Buhardan bir şey görünmüyor.": "Buharlı, yankılı mahalle hamamında Abi önünü göremiyor.",
+ "1|Saçım kabardı abi, bu hamam bana göre değil.": "Hamamın buharında Diva'nın saçları kabardı.",
+ "0|Yılbaşı galası abi, makarayız!": "Işıl ışıl yılbaşı galası, kalabalık, Abi çok heyecanlı.",
+ "1|Kırmızı halı benim için serildi tabii.": "Yılbaşı galasında kırmızı halıda flaşlar patlarken Diva poz veriyor.",
+ "1|Sesim açıldı, ben divayım!": "Oyuncu sesi açtı, Diva sahneye çıkmış gibi seviniyor.",
+}
 def auto(t):
     if re.search(r'(\w)\1\1', t): return "BAĞIRARAK, çığlık atar gibi, panikle."
     if '!' in t: return "Yüksek sesle, enerjik, bağırarak."
@@ -79,8 +116,8 @@ def call(model, prompt, ch):
         except Exception as e:
             print('  retry', model, a, e, flush=True); time.sleep(10)
     raise DayQuota(model)
-def tts(ch, text, style):
-    prompt = (f"# AUDIO PROFILE\n{PERSONA[ch]}\n\n### DIRECTOR'S NOTES\nTon: {style}\n"
+def tts(ch, text, style, scene):
+    prompt = (f"# AUDIO PROFILE\n{PERSONA[ch]}\n\n## SAHNE\n{scene}\n\n### DIRECTOR'S NOTES\nTon: {style}\n"
               "Dil: Türkçe, doğal İstanbul aksanı. Sadece aşağıdaki TRANSCRIPT metnini seslendir; başlıkları ve notları OKUMA.\n\n"
               f"#### TRANSCRIPT\n{clean(text)}")
     while MODELS:
@@ -98,7 +135,7 @@ for it in json.load(open(sys.argv[1])):
     if not only and key in manifest: continue
     h = hashlib.md5(key.encode()).hexdigest()[:10]
     out = f"{OUT}/{'abi' if ch == 0 else 'diva'}-{h}.mp3"
-    pcm, model = tts(ch, text, STYLE.get(key, auto(text)))
+    pcm, model = tts(ch, text, STYLE.get(key, auto(text)), SCENE.get(key, 'Oyun sırasında, beklerken laf atıyor.'))
     if pcm is None: sys.exit('Tüm modellerin günlük kotası doldu; yarın tekrar çalıştırın (biten replikler atlanır).')
     fmt = ['-f', 'wav'] if pcm[:4] == b'RIFF' else ['-f', 's16le', '-ar', '24000', '-ac', '1']
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *fmt, '-i', '-',
