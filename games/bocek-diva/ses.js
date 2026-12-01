@@ -1,3 +1,4 @@
+// Ses dosyaları: tools/bocek-diva-ses/gemini.py (Gemini TTS: Abi=Algenib, Diva=Sulafat); eski Coqui sesleri gen.py.
 /* Hamam Böceği ile Diva — hazır seslendirme dosyaları (tools/bocek-diva-ses/gen.py üretir). Anahtar: 'karakter|replik'. */
 window.BocekDivaSes = {
  "1|Laaaaaa! ♪": "diva-fb273c3985.mp3",

@@ -14,3 +14,14 @@ python tools/bocek-diva-ses/gen.py lines.json out   # coqui-tts, torch, ffmpeg (
 ```
 
 Sonra `out/*.mp3` dosyalarını `games/bocek-diva/ses/` içine kopyalayıp `out/manifest.json` içeriğini `games/bocek-diva/ses.js` dosyasına yazın. Ses dosyası olmayan replikler tarayıcının kendi sesiyle okunur.
+
+## Gemini TTS (tercih edilen)
+
+Akımdaki sesler Gemini TTS hazır sesleri: Abi = `Algenib` (kalın, hırıltılı erkek), Diva = `Sulafat` (dramatik kadın). `gemini.py` her replik için ayrı ton notu (bağırma, fısıldama, çığlık…) verir; `STYLE` sözlüğüne yeni replik ekleyin.
+
+```
+node tools/bocek-diva-ses/dump.js $PWD > lines.json
+GEMINI_API_KEY=... python3 tools/bocek-diva-ses/gemini.py lines.json out
+```
+
+Ücretsiz katmanda her TTS modeli günde ~10 istek verir; betik kota dolunca sıradaki modele geçer, hepsi dolunca durur. Aynı komutu ertesi gün çalıştırınca biten replikleri atlar. Dosya adları anahtarın md5'i olduğundan `ses.js` değişmez; sadece `out/*.mp3` dosyalarını `games/bocek-diva/ses/` içine kopyalayın. `-lite` TTS modeli bazen yönerge metnini de okuyor, kullanmayın.
