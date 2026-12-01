@@ -252,17 +252,30 @@
       return pick;
     };
     if (window.speechSynthesis) { find(); try { speechSynthesis.addEventListener('voiceschanged', () => { pick = null; find(); }); } catch (e) { /* eski tarayıcı */ } }
+    // Claude sayfasında platformun doğal yapay zekâ sesleri (tts) kullanılır; yoksa tarayıcının sesi.
+    let tts = null, ttsOff = false;
+    if (window.claude && typeof window.claude.use === 'function') window.claude.use('tts').then(t => { tts = t; }).catch(() => {});
     return {
       speak(text, ch) {
-        if (!save.voice || !window.speechSynthesis) return;
+        if (!save.voice) return;
+        const clean = text.replace(/[^\p{L}\p{N}\s.,!?'’-]/gu, '').trim();
+        if (!clean) return;
+        if (tts && !ttsOff) {
+          tts.speak([{ text: clean, voice: ch ? 'airy' : 'rounded', language: 'tr', rate: ch ? 1.05 : 0.95 }]).catch(e => {
+            const code = e && e.code;
+            if (code === 'not_granted' || code === 'unavailable') ttsOff = 'quiet'; // izleyici kapattı: başka yoldan okuma
+          });
+          return;
+        }
+        if (ttsOff === 'quiet' || !window.speechSynthesis) return;
         if (speechSynthesis.pending) return;
-        const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?'’-]/gu, ''));
+        const u = new SpeechSynthesisUtterance(clean);
         u.lang = 'tr-TR'; const pk = find();
         if (pk) { u.voice = ch ? pk.diva : pk.abi; u.pitch = ch ? pk.divaPitch : pk.abiPitch; } else u.pitch = ch ? 1.75 : 0.5;
         u.rate = ch ? 1.02 : 0.95; u.volume = 0.95;
         try { speechSynthesis.speak(u); } catch (e) { /* yok */ }
       },
-      stop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } },
+      stop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } if (tts) tts.stop().catch(() => {}); },
     };
   }
 
