@@ -23,7 +23,7 @@
   const TRIG_COL = { a: '#e5484d', b: '#3e8ed0', c: '#2fa86b', e: '#f08c2e', f: '#9b59d0' };
   const GATE_SPEED = 2.6, LIFT_TILES_S = 2.2, BRIDGE_SPEED = 5;
   const GLASS_R = 3.2 * T, MIC_R = 6 * T;
-  const STEAM_P = 3, STEAM_WARN = 1.15, STEAM_ON = 1.7;
+  const STEAM_P = 3, STEAM_WARN = 1.3, STEAM_ON = 1.95;
   const DEATH = { p: 'Abi böcek ilacına bulaştı! 🤢', m: 'Diva\'nın elbisesi çamur oldu! 😱', s: 'Buhar çok sıcak! ♨️' };
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -138,6 +138,17 @@
   }
 
   // ---------------------------------------------------------------- fon müziği (özgün, hicaz makamında darbukalı döngü)
+  // Kullanım hakkı olan bir ses dosyası eklenirse MUSIC_FILE'a yolunu yazın (ör. 'games/bocek-diva/muzik.mp3'); yoksa özgün darbukalı parça çalar.
+  const MUSIC_FILE = null;
+  function withFileMusic(synth) {
+    const url = window.BD_MUSIC_URL || MUSIC_FILE;
+    let el = null, want = false;
+    if (url) { el = new Audio(url); el.loop = true; el.volume = 0.45; el.addEventListener('error', () => { el = null; if (want) synth.start(); }); }
+    return {
+      start() { want = true; if (el) el.play().catch(() => {}); else synth.start(); },
+      stop() { want = false; if (el) el.pause(); synth.stop(); },
+    };
+  }
   function makeMusic(audio) {
     const N = { D2: 73.42, A1: 55, G2: 98, D4: 293.66, Eb4: 311.13, Fs4: 369.99, G4: 392, A4: 440, Bb4: 466.16, C5: 523.25, D5: 587.33 };
     const MEL = [
@@ -231,7 +242,7 @@
         if (speechSynthesis.pending) return;
         const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?'’-]/gu, ''));
         u.lang = 'tr-TR'; const v = find(); if (v) u.voice = v;
-        u.pitch = ch ? 1.7 : 0.45; u.rate = ch ? 1.05 : 1.12; u.volume = 0.9;
+        u.pitch = ch ? 1.35 : 0.8; u.rate = ch ? 1.0 : 1.05; u.volume = 0.9;
         try { speechSynthesis.speak(u); } catch (e) { /* yok */ }
       },
       stop() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* yok */ } },
@@ -239,8 +250,114 @@
   }
 
   // ---------------------------------------------------------------- çizim: karakterler
-  // Abi: dört ayak üstünde, beyaz atlet, altın zincir, bıyık
+  // Akımdaki gibi: parlak kızıl-kahve gövde, kehribar kenarlı sırt kalkanı, katlanmış kanatlar,
+  // dikenli bacaklar, uzun antenler; iki arka ayak üstünde insan gibi duran böcekler.
+  function spikyLeg(c, pts, w, col) {
+    c.strokeStyle = col || '#2b1206'; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke();
+    c.lineWidth = Math.max(0.5, w * 0.45);
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+      for (let k = 1; k <= 2; k++) { const u = k / 3, x = x0 + dx * u, y = y0 + dy * u; c.beginPath(); c.moveTo(x, y); c.lineTo(x - dy / L * 1.6 + dx / L * 0.8, y + dx / L * 1.6 + dy / L * 0.8); c.stroke(); }
+    }
+  }
+  function glossBody(c, x, y, rx, ry, light, dark) {
+    const g = c.createRadialGradient(x - rx * 0.35, y - ry * 0.4, 0.5, x, y, Math.max(rx, ry) * 1.15);
+    g.addColorStop(0, light); g.addColorStop(0.55, dark); g.addColorStop(1, '#1e0b03');
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill();
+  }
+  function shine(c, x, y, rx, ry, rot, a) { c.fillStyle = `rgba(255,236,210,${a || 0.55})`; c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); c.fill(); }
+  function antennae(c, x, y, t, len, sp) {
+    const w1 = Math.sin(t * 5) * 2.2, w2 = Math.sin(t * 4.3 + 1) * 2.2;
+    c.strokeStyle = '#3a1a08'; c.lineWidth = 0.9; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + 3, y - len * 0.5, x - sp + w1, y - len * 0.8, x - sp * 1.6 + w1, y - len * 0.55); c.stroke();
+    c.beginPath(); c.moveTo(x + 2, y); c.bezierCurveTo(x + 6, y - len * 0.5, x + sp + w2, y - len, x + sp * 1.8 + w2, y - len * 0.75); c.stroke();
+  }
+  function wings(c, x, y, h) {
+    const g = c.createLinearGradient(x - 5, y - h, x + 3, y + h);
+    g.addColorStop(0, '#c97a3a'); g.addColorStop(0.5, '#7a3a14'); g.addColorStop(1, '#3a1606');
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, 5, h, -0.08, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(40,15,4,.55)'; c.lineWidth = 0.5;
+    c.beginPath(); c.moveTo(x + 1, y - h + 2); c.quadraticCurveTo(x - 1, y, x + 0.5, y + h - 1); c.stroke();
+    shine(c, x - 1.6, y - h * 0.45, 1.2, h * 0.35, -0.08, 0.35);
+  }
+  function pronotum(c, x, y, rx, ry) {
+    c.fillStyle = '#d99a4a'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill();
+    glossBody(c, x + 0.4, y + 0.3, rx - 1.3, ry - 1.1, '#8a4a1e', '#3a1806');
+    shine(c, x - rx * 0.35, y - ry * 0.35, rx * 0.3, ry * 0.25, -0.3, 0.5);
+  }
+
+  // Atletli Abi: dik duran böcek, beyaz kaşkorse atlet, altın zincir, kalın bıyık, el kol hareketi.
+  // Tavan alçaksa (çatlaklar) ya da duvara tırmanırken dört ayak üstüne iner.
   function drawRoach(c, p, t, xm) {
+    if (p.climb || p.low) return drawRoachCrawl(c, p, t, xm);
+    const cx = p.x + p.w / 2, base = p.y + p.h, f = p.face || 1;
+    const moving = Math.abs(p.vx) > 10;
+    const step = moving ? Math.sin(t * 16) : 0;
+    const bob = moving ? Math.abs(step) * 1 : Math.sin(t * 2) * 0.3;
+    const talk = p.talk ? Math.abs(Math.sin(t * 18)) : 0;
+    c.save();
+    c.translate(cx, base - bob);
+    c.scale(f, 1);
+    // gölge
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, bob + 0.5, 8, 1.6, 0, 0, Math.PI * 2); c.fill();
+    // katlanmış kanatlar (arkada)
+    wings(c, -4.2, -13, 10);
+    // arka bacaklar
+    spikyLeg(c, [[-2.5, -8], [-5 - step * 2, -4], [-3.5 - step * 3, 0]], 1.6);
+    spikyLeg(c, [[2.5, -8], [5 + step * 2, -4], [3.5 + step * 3, 0]], 1.6);
+    // karın (segmentli)
+    glossBody(c, 0, -11, 6.5, 7.5, '#c06a2e', '#5e2a0e');
+    c.strokeStyle = 'rgba(255,200,150,.35)'; c.lineWidth = 0.6;
+    for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(0, -8 + k * 2.4, 5.5 - k * 0.8, 1.6, 0, 0.15, Math.PI - 0.15); c.stroke(); }
+    // orta bacaklar
+    spikyLeg(c, [[-5, -12], [-9, -9], [-10, -5]], 1.2);
+    spikyLeg(c, [[5, -12], [9, -9], [10.5, -5.5]], 1.2);
+    // beyaz atlet
+    c.save();
+    c.beginPath(); c.ellipse(0, -13.5, 6.4, 8, 0, 0, Math.PI * 2); c.clip();
+    c.fillStyle = '#f8f8f3'; c.fillRect(-7, -22, 14, 13);
+    c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 0.5;
+    for (let x = -6; x < 7; x += 1.6) { c.beginPath(); c.moveTo(x, -22); c.lineTo(x, -9); c.stroke(); }
+    c.fillStyle = '#7a3a14'; c.beginPath(); c.arc(-5.6, -19.5, 2.4, 0, Math.PI * 2); c.arc(5.6, -19.5, 2.4, 0, Math.PI * 2); c.fill(); // kol oyukları
+    c.fillStyle = 'rgba(0,0,0,.06)'; c.fillRect(-7, -10.5, 14, 2); // atlet altı gölge
+    c.restore();
+    // sırt kalkanı (kehribar kenarlı)
+    pronotum(c, 0.5, -21.5, 6, 3.4);
+    // altın zincir
+    c.strokeStyle = '#e8b020'; c.lineWidth = 1.1;
+    c.beginPath(); c.arc(0.8, -21, 4.2, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
+    c.fillStyle = '#ffdc5e'; c.beginPath(); c.arc(0.8, -16.6, 1.1, 0, Math.PI * 2); c.fill();
+    // kollar: biri belde, biri konuşurken/dururken el sallar
+    spikyLeg(c, [[-4.5, -20], [-8, -16], [-5.5, -12.5]], 1.3);
+    const wave = Math.sin(t * (p.talk ? 9 : 2.5)) * (p.talk ? 4 : 1.2);
+    spikyLeg(c, [[4.5, -20], [8.5, -18], [11, -22 - wave]], 1.3);
+    // baş
+    glossBody(c, 2.5, -26, 4.6, 4.1, '#7a3a14', '#2e1305');
+    shine(c, 1, -28, 1.6, 0.9, -0.4, 0.45);
+    antennae(c, 3, -29.5, t, 13, 5);
+    // ağız uzantıları
+    c.strokeStyle = '#2b1206'; c.lineWidth = 0.7;
+    c.beginPath(); c.moveTo(5.5, -23); c.lineTo(7.5, -21.2 + talk); c.moveTo(4.5, -22.8); c.lineTo(5.6, -20.6 + talk); c.stroke();
+    // gözler: iri, yarı kapalı, umursamaz bakış
+    c.fillStyle = '#fff';
+    c.beginPath(); c.ellipse(3.3, -27, 1.9, 2.1, 0, 0, Math.PI * 2); c.ellipse(6.3, -26.7, 1.6, 1.9, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3a2208'; c.beginPath(); c.arc(4, -26.6, 1.1, 0, Math.PI * 2); c.arc(6.9, -26.3, 0.95, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#000'; c.beginPath(); c.arc(4.1, -26.5, 0.5, 0, Math.PI * 2); c.arc(7, -26.2, 0.45, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#4a1f08'; c.beginPath(); c.ellipse(3.3, -28.4, 2.1, 1.3, 0, Math.PI, 0); c.ellipse(6.3, -28, 1.8, 1.2, 0, Math.PI, 0); c.fill(); // göz kapakları
+    c.strokeStyle = '#140802'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(1.3, -29.6); c.lineTo(5, -29.2); c.moveTo(5.3, -29); c.lineTo(8, -28.8); c.stroke(); // kaşlar
+    // kalın bıyık ve ağız
+    c.fillStyle = '#120603';
+    c.beginPath(); c.moveTo(3.2, -24.4); c.quadraticCurveTo(5.8, -25.6, 8.4, -24.2); c.quadraticCurveTo(8.8, -23, 7.6, -23.2); c.quadraticCurveTo(5.8, -24.1, 3.6, -23.3); c.closePath(); c.fill();
+    if (talk > 0.3) { c.fillStyle = '#5a1010'; c.beginPath(); c.ellipse(6, -22.6, 1.1, talk * 0.9, 0, 0, Math.PI * 2); c.fill(); }
+    if (xm) {
+      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(-1.5, -29.5); c.lineTo(7, -30.5); c.lineTo(-3, -37.5); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-2, -30.8, 9.5, 2); c.beginPath(); c.arc(-3, -37.5, 1.5, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  function drawRoachCrawl(c, p, t, xm) {
     const cx = p.x + p.w / 2, base = p.y + p.h, f = p.face || 1;
     c.save();
     c.translate(cx, base - 6);
@@ -295,74 +412,81 @@
     c.restore();
   }
 
-  // Diva: iki ayak üstünde duran şık böcek; pembe elbise, el çantası, kirpikler
+  // Diva: topuklular üstünde salınan şık böcek; elbise, inci kolye, kirpik, ruj, el çantası, sahnede mikrofon
   function drawDiva(c, p, t, xm) {
     const cx = p.x + p.w / 2, base = p.y + p.h, f = p.face || 1;
     const moving = Math.abs(p.vx) > 10 && p.ground;
     const step = moving ? Math.sin(t * 14) : 0;
     const bob = moving ? Math.abs(step) * 1.2 : 0;
     const singing = p.sing > 0;
+    const talk = (p.talk || singing) ? Math.abs(Math.sin(t * 16)) : 0;
+    const sway = moving ? step * 0.05 : Math.sin(t * 1.8) * 0.025;
     const dress = xm ? '#d62f3a' : '#ff4fb0', dress2 = xm ? '#8f1630' : '#c4157a';
     c.save();
     c.translate(cx, base - bob);
     c.scale(f, 1);
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, bob + 0.5, 9, 1.8, 0, 0, Math.PI * 2); c.fill();
+    c.rotate(sway);
+    // kanatlar (arkada, elbisenin üstünden taşar)
+    wings(c, -5.5, -24, 14);
     // arka ayaklar ve topuklular
-    c.strokeStyle = '#3b1d0c'; c.lineWidth = 2; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(-2.5, -9); c.lineTo(-3 - step * 2.5, -1.5); c.stroke();
-    c.beginPath(); c.moveTo(2.5, -9); c.lineTo(3 + step * 2.5, -1.5); c.stroke();
+    spikyLeg(c, [[-2.5, -9], [-3.5 - step * 2, -5], [-3 - step * 2.5, -1.5]], 1.8);
+    spikyLeg(c, [[2.5, -9], [3.5 + step * 2, -5], [3 + step * 2.5, -1.5]], 1.8);
     c.fillStyle = '#ff2f8f';
     c.beginPath(); c.moveTo(-6 - step * 2.5, 0); c.lineTo(-1 - step * 2.5, 0); c.lineTo(-1.5 - step * 2.5, -2.5); c.closePath(); c.fill();
     c.beginPath(); c.moveTo(1 + step * 2.5, 0); c.lineTo(6 + step * 2.5, 0); c.lineTo(5.5 + step * 2.5, -2.5); c.closePath(); c.fill();
-    // böcek gövdesi (kanatlar arkada görünür)
-    const gr = c.createLinearGradient(-7, 0, 7, 0);
-    gr.addColorStop(0, '#5a2a10'); gr.addColorStop(0.5, '#9b5426'); gr.addColorStop(1, '#5a2a10');
-    c.fillStyle = gr; c.beginPath(); c.ellipse(0, -22, 7.5, 14, 0, 0, Math.PI * 2); c.fill();
+    // gövde
+    glossBody(c, 0, -21, 7.5, 14, '#c06a2e', '#5e2a0e');
     // elbise
-    const dg = c.createLinearGradient(0, -30, 0, -7);
+    const dg = c.createLinearGradient(-8, -30, 8, -7);
     dg.addColorStop(0, dress); dg.addColorStop(1, dress2);
     c.fillStyle = dg;
     c.beginPath(); c.moveTo(-6.5, -29); c.quadraticCurveTo(0, -31, 6.5, -29); c.lineTo(11 + step, -7); c.quadraticCurveTo(0, -4, -11 + step, -7); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(-3, -28); c.quadraticCurveTo(-6, -18, -7 + step, -8); c.lineTo(-4.5 + step, -8); c.quadraticCurveTo(-3.5, -18, -1.5, -28); c.closePath(); c.fill();
     c.fillStyle = 'rgba(255,255,255,.85)';
     for (let i = 0; i < 6; i++) { const tw = (Math.sin(t * 5 + i * 1.7) + 1) / 2; if (tw > 0.55) { c.beginPath(); c.arc(-6 + (i * 37 % 12), -25 + (i * 23 % 16), 0.9, 0, Math.PI * 2); c.fill(); } }
     if (xm) { c.fillStyle = '#fff'; c.fillRect(-7, -30, 14, 2.5); }
-    // orta küçük ayaklar
-    c.strokeStyle = '#3b1d0c'; c.lineWidth = 1.4;
-    c.beginPath(); c.moveTo(-6, -21); c.lineTo(-10, -17); c.moveTo(6, -21); c.lineTo(10, -17); c.stroke();
-    // inci kolye
+    // orta ayaklar
+    spikyLeg(c, [[-6, -21], [-10, -18], [-11, -14]], 1.2);
+    spikyLeg(c, [[6, -21], [10, -18], [11, -14]], 1.2);
+    // sırt kalkanı ve inci kolye
+    pronotum(c, 0.5, -32.5, 6.3, 3.4);
     c.fillStyle = '#fff';
-    for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-3 + i * 1.5, -32 + Math.abs(i - 2) * -0.6 + 1, 0.9, 0, Math.PI * 2); c.fill(); }
+    for (let i = 0; i < 7; i++) { const a = Math.PI * (0.2 + i * 0.1); c.beginPath(); c.arc(0.8 + Math.cos(a) * 4.6, -32 + Math.sin(a) * 3.4, 0.85, 0, Math.PI * 2); c.fill(); }
     // kollar: biri çantayı tutar, biri şarkıda mikrofonu kaldırır
-    c.strokeStyle = '#3b1d0c'; c.lineWidth = 1.6;
-    c.beginPath(); c.moveTo(-5, -31); c.lineTo(-9, -25); c.lineTo(-9, -21); c.stroke();
+    spikyLeg(c, [[-5, -31], [-9, -25], [-9, -21]], 1.4);
     c.fillStyle = '#ff9fd0'; c.strokeStyle = '#c99a2e'; c.lineWidth = 1;
     c.beginPath(); c.roundRect ? c.roundRect(-13, -21, 8, 6, 1.5) : c.rect(-13, -21, 8, 6); c.fill();
     c.beginPath(); c.arc(-9, -21, 2.6, Math.PI, 0); c.stroke();
-    c.strokeStyle = '#3b1d0c'; c.lineWidth = 1.6;
     if (singing) {
-      c.beginPath(); c.moveTo(5, -31); c.lineTo(9, -37); c.lineTo(7.5, -41); c.stroke();
+      spikyLeg(c, [[5, -31], [9, -37], [7.5, -41]], 1.4);
       c.fillStyle = '#333'; c.fillRect(6.7, -41, 1.6, 4);
       c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(7.5, -42, 2.2, 0, Math.PI * 2); c.fill();
-    } else { c.beginPath(); c.moveTo(5, -31); c.lineTo(8, -26); c.lineTo(6, -22); c.stroke(); }
+    } else {
+      const w = p.talk ? Math.sin(t * 8) * 3 : 0;
+      spikyLeg(c, [[5, -31], [9, -27 - w], [7, -23 - w * 1.5]], 1.4);
+    }
     // baş
-    c.fillStyle = '#4a230e'; c.beginPath(); c.ellipse(1, -40, 6.5, 6, 0, 0, Math.PI * 2); c.fill();
-    // antenler ve fiyonk
-    const wig = Math.sin(t * 5) * 1.5;
-    c.strokeStyle = '#2a1408'; c.lineWidth = 1.1;
-    c.beginPath(); c.moveTo(0, -45); c.quadraticCurveTo(-4, -56 + wig, 2, -60 + wig); c.stroke();
-    c.beginPath(); c.moveTo(3, -45); c.quadraticCurveTo(7, -55 - wig, 12, -57 - wig); c.stroke();
+    glossBody(c, 1.5, -40, 6.2, 5.6, '#8a4418', '#341506');
+    shine(c, -0.5, -42.5, 2, 1.1, -0.4, 0.5);
+    antennae(c, 1, -45, t, 15, 6);
+    // fiyonk
     c.fillStyle = xm ? '#2fa86b' : '#ff4fb0';
-    c.beginPath(); c.moveTo(1, -46); c.lineTo(-3, -49); c.lineTo(-3, -43); c.closePath(); c.moveTo(1, -46); c.lineTo(5, -49); c.lineTo(5, -43); c.closePath(); c.fill();
-    // gözler, kirpikler, ruj
-    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(3, -41, 2.3, 2.8, 0, 0, Math.PI * 2); c.ellipse(6.6, -40.6, 1.9, 2.5, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#111'; c.beginPath(); c.arc(3.8, -40.6, 1.2, 0, Math.PI * 2); c.arc(7.2, -40.2, 1, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#111'; c.lineWidth = 0.8;
-    [[1.5, -43.6], [3, -44.2], [4.5, -43.8], [6, -43.2], [7.4, -43]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y + 0.8); c.lineTo(x - 0.6, y - 1); c.stroke(); });
+    c.beginPath(); c.moveTo(-1, -45.5); c.lineTo(-5, -48.5); c.lineTo(-5, -42.5); c.closePath(); c.moveTo(-1, -45.5); c.lineTo(3, -48.5); c.lineTo(3, -42.5); c.closePath(); c.fill();
+    // gözler, mavi far, kirpikler, ruj
+    c.fillStyle = '#8fd0ff'; c.beginPath(); c.ellipse(3.4, -42.6, 2.6, 1.6, 0, Math.PI, 0); c.ellipse(6.9, -42.2, 2.2, 1.5, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(3.4, -41, 2.3, 2.6, 0, 0, Math.PI * 2); c.ellipse(6.9, -40.6, 1.9, 2.3, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#5a2e0a'; c.beginPath(); c.arc(4, -40.6, 1.35, 0, Math.PI * 2); c.arc(7.4, -40.2, 1.15, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#000'; c.beginPath(); c.arc(4.1, -40.5, 0.65, 0, Math.PI * 2); c.arc(7.5, -40.1, 0.55, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(3.6, -41.3, 0.4, 0, Math.PI * 2); c.arc(7, -40.9, 0.35, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#111'; c.lineWidth = 0.75;
+    [[1.6, -43.3], [3, -43.9], [4.5, -43.6], [5.9, -43], [7.3, -42.9], [8.6, -42.4]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y + 0.9); c.lineTo(x - 0.7, y - 1); c.stroke(); });
     c.fillStyle = '#e0245e';
-    if (singing) { c.beginPath(); c.ellipse(5.5, -36.4, 1.4, 1.6, 0, 0, Math.PI * 2); c.fill(); }
-    else { c.beginPath(); c.ellipse(5.6, -36.6, 1.6, 0.9, 0, 0, Math.PI * 2); c.fill(); }
+    if (talk > 0.25) { c.beginPath(); c.ellipse(5.6, -36.5, 1.5, 0.8 + talk, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#5a0f22'; c.beginPath(); c.ellipse(5.6, -36.4, 0.8, talk * 0.7, 0, 0, Math.PI * 2); c.fill(); }
+    else { c.beginPath(); c.ellipse(5.6, -36.6, 1.7, 0.95, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(4.8, -37.2, 1.2, 0.4); }
     if (xm) {
-      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(-5, -44); c.lineTo(7, -46); c.lineTo(-8, -55); c.closePath(); c.fill();
-      c.fillStyle = '#fff'; c.fillRect(-6, -46, 13, 2.6); c.beginPath(); c.arc(-8, -55, 2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#d62f3a'; c.beginPath(); c.moveTo(-5, -44.5); c.lineTo(7, -46.5); c.lineTo(-8, -55); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; c.fillRect(-6, -46.5, 13, 2.6); c.beginPath(); c.arc(-8, -55, 2, 0, Math.PI * 2); c.fill();
     }
     c.restore();
   }
@@ -581,7 +705,7 @@
     const unlocked = L => L.yb || L.tut || normal.indexOf(L) === 0 || !!rec(normal[normal.indexOf(L) - 1]).cleared;
     const audio = makeAudio();
     const sfx = (n, a) => { if (save.sound) try { audio[n](a); } catch (e) { /* ses yok */ } };
-    const music = makeMusic(audio);
+    const music = withFileMusic(makeMusic(audio));
     const voice = makeVoice(save);
     const touchDev = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 
@@ -715,7 +839,7 @@
         c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
         c.fillStyle = '#1f6f86'; c.fillRect(0, cv.height - 16, cv.width, 16);
         c.save(); c.translate(cv.width / 2, cv.height - 16);
-        if (i === 0) { c.scale(3, 3); drawRoach(c, { x: -9, y: -11, w: 18, h: 11, face: 1, vx: 0 }, 0.5, xmasOn()); }
+        if (i === 0) { c.scale(2.6, 2.6); drawRoach(c, { x: -9, y: -11, w: 18, h: 11, face: 1, vx: 0 }, 0.5, xmasOn()); }
         else { c.scale(1.6, 1.6); drawDiva(c, { x: -8, y: -42, w: 16, h: 42, face: 1, vx: 0, sing: 0, ground: true }, 0.5, xmasOn()); }
         c.restore();
       });
@@ -1238,7 +1362,7 @@
     function steamOn(v, t) { const k = (t + v.ph) % STEAM_P; return k >= STEAM_ON ? 2 : k >= STEAM_WARN ? 1 : 0; }
     function hazardFor(p, t) {
       const ch = CH[p.ch];
-      const box = { x: p.x + 2, y: p.y, w: p.w - 4, h: p.h + 1 };
+      const box = { x: p.x + 5, y: p.y, w: p.w - 10, h: p.h + 1 };
       const c0 = Math.floor(box.x / T), c1 = Math.floor((box.x + box.w - 1) / T), r0 = Math.floor(box.y / T), r1 = Math.floor((box.y + box.h - 1) / T);
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
         if (r < 0 || r >= GH || c < 0 || c >= GW) continue;
@@ -1249,9 +1373,32 @@
       return null;
     }
 
+    // Kolaylık: ölen karakter son güvenli yerinde yeniden doğar; kapılar, kollar ve toplananlar korunur.
+    function markSafe(p) {
+      if (!p.ground || p.climb) return;
+      const lv = game.lv, r = Math.floor((p.y + p.h + 1) / T);
+      if (r >= GH) return;
+      const c0 = Math.floor((p.x - T) / T), c1 = Math.floor((p.x + p.w + T) / T);
+      for (let c = c0; c <= c1; c++) { const gc = (lv.grid[r] || [])[c]; if (gc !== '#' && gc !== '-') return; }
+      const feet = { x: p.x - 2, y: p.y, w: p.w + 4, h: p.h + 2 };
+      if (lv.gates.some(g => g.rect && overlap(feet, g.rect))) return;
+      if (lv.vents.some(v => Math.abs(v.c * T + T / 2 - (p.x + p.w / 2)) < T * 1.6 && Math.abs(v.r * T - (p.y + p.h)) < T * 4)) return;
+      p.safe = { x: p.x, y: p.y };
+    }
+    function softRespawn() {
+      const g = game, sp = g.lv.spawn;
+      g.pl.forEach(p => {
+        if (p.alive) return;
+        p.alive = true;
+        if (p.remote) return;
+        const at = p.safe || { x: sp[p.ch].c * T + (T - p.w) / 2, y: (sp[p.ch].r + 1) * T - p.h };
+        p.x = at.x; p.y = at.y; p.vx = 0; p.vy = 0; p.climb = false; p.ground = false; p.atExit = false;
+        burst(p.x + p.w / 2, p.y + p.h / 2, '#ffffff', 10);
+      });
+    }
     function die(p, why) {
       if (game.dead > 0 || game.won) return;
-      game.dead = 0.9; game.deadWho = p.ch;
+      game.dead = 0.7; game.deadWho = p.ch;
       const dl = why === 's' ? LINES.die['s' + p.ch] : LINES.die[why]; if (dl) say(dl[0], dl[1], true);
       p.alive = false;
       sfx('die');
@@ -1267,7 +1414,7 @@
       const auth = mode !== 'guest';
       if (g.dead > 0) {
         g.dead -= dt;
-        if (g.dead <= 0) { if (auth) resetRun(); else g.dead = 0.01; }
+        if (g.dead <= 0) { g.dead = 0; softRespawn(); }
         return;
       }
       if (auth) g.t += dt; else g.t = g.tNet + (performance.now() - g.tNetAt) / 1000;
@@ -1294,6 +1441,7 @@
           }
         });
         const hz = hazardFor(p, t);
+        if (!hz) markSafe(p);
         if (hz) {
           if (auth) die(p, hz);
           else { g.deaths++; g.dr = hz; die(p, hz); }
@@ -1377,6 +1525,7 @@
       const dt = Math.min(net ? 1 : 0.1, (now - (g.last || now)) / 1000); g.last = now;
       g.acc += dt;
       updateGateRects();
+      if (window.__bd && window.__bd.paused) g.acc = 0;
       while (g.acc >= STEP) { tick(STEP); g.acc -= STEP; if (!game) return; }
       // parçacıklar
       g.parts = g.parts.filter(q => (q.life -= dt) > 0);
@@ -1443,16 +1592,30 @@
         const words = b.text.split(' '), lines = []; let line = '';
         words.forEach(w => { const tt = line ? line + ' ' + w : w; if (c.measureText(tt).width > 170 && line) { lines.push(line); line = w; } else line = tt; });
         if (line) lines.push(line);
-        const w = Math.max(...lines.map(l => c.measureText(l).width)) + 18, h = lines.length * 16 + 12;
-        const px = ox + (p.x + p.w / 2) * sc, py = oy + (p.y - (p.ch ? 22 : 18)) * sc;
+        const PR = 46; // yakın plan portre (videolardaki gibi konuşan surat)
+        const w = Math.max(...lines.map(l => c.measureText(l).width)) + 18 + PR + 6, h = Math.max(PR + 8, lines.length * 16 + 12);
+        const px = ox + (p.x + p.w / 2) * sc, py = oy + (p.y + p.h - (p.ch ? 70 : (p.low ? 24 : 50))) * sc;
         let bx = clamp(px - w / 2, 6, cw - w - 6), by = clamp(py - h - 10, 50, ch - h - 6);
         c.fillStyle = p.ch ? '#fff0f8' : '#fffdf5'; c.strokeStyle = p.ch ? '#ff4fb0' : '#8a4b22'; c.lineWidth = 2;
         c.beginPath(); c.roundRect ? c.roundRect(bx, by, w, h, 10) : c.rect(bx, by, w, h); c.fill(); c.stroke();
         const tx = clamp(px, bx + 12, bx + w - 12);
         c.beginPath(); c.moveTo(tx - 6, by + h - 1); c.lineTo(tx, Math.min(by + h + 9, py)); c.lineTo(tx + 6, by + h - 1); c.closePath(); c.fill();
         c.beginPath(); c.moveTo(tx - 6, by + h); c.lineTo(tx, Math.min(by + h + 9, py)); c.lineTo(tx + 6, by + h); c.stroke();
+        // portre
+        const pcx = bx + 4 + PR / 2, pcy = by + h / 2;
+        c.save();
+        c.beginPath(); c.arc(pcx, pcy, PR / 2, 0, Math.PI * 2); c.clip();
+        const bgp = c.createRadialGradient(pcx, pcy - 6, 2, pcx, pcy, PR / 2);
+        bgp.addColorStop(0, p.ch ? '#ffd6ec' : '#f3e2c4'); bgp.addColorStop(1, p.ch ? '#e889bd' : '#b98a55');
+        c.fillStyle = bgp; c.fillRect(pcx - PR / 2, pcy - PR / 2, PR, PR);
+        const fp = { x: -8, y: 0, w: 16, h: 0, face: 1, vx: 0, sing: 0, ground: true, talk: true };
+        if (p.ch) { c.translate(pcx - 3 * 2.1, pcy + 38 * 2.1); c.scale(2.1, 2.1); fp.y = -42; fp.h = 42; drawDiva(c, fp, now / 1000, g.xm); }
+        else { c.translate(pcx - 3 * 2.1, pcy + 23.5 * 2.1); c.scale(2.1, 2.1); fp.x = -9; fp.y = -11; fp.w = 18; fp.h = 11; drawRoach(c, fp, now / 1000, g.xm); }
+        c.restore();
+        c.strokeStyle = p.ch ? '#ff4fb0' : '#8a4b22'; c.lineWidth = 2; c.beginPath(); c.arc(pcx, pcy, PR / 2, 0, Math.PI * 2); c.stroke();
         c.fillStyle = '#2a2230'; c.textAlign = 'left'; c.textBaseline = 'top';
-        lines.forEach((l, k) => c.fillText(l, bx + 9, by + 7 + k * 16));
+        const ty = by + (h - lines.length * 16) / 2 + 1;
+        lines.forEach((l, k) => c.fillText(l, bx + PR + 12, ty + k * 16));
       });
     }
 
@@ -1634,10 +1797,19 @@
       order.forEach(i => {
         const p = g.pl[i];
         if (!p.alive || p.x === undefined) return;
-        if (p.ch === 0) drawRoach(c, p, time, g.xm); else drawDiva(c, p, time, g.xm);
+        const bb = g.bub[i]; p.talk = !!(bb && performance.now() < bb.until);
+        if (p.ch === 0) {
+          // tavan alçaksa (çatlak) dört ayak üstüne iner
+          const rTop = Math.floor((p.y + p.h - 30) / T), c0 = Math.floor(p.x / T), c1 = Math.floor((p.x + p.w - 1) / T);
+          p.low = false;
+          for (let r = rTop; r < Math.floor((p.y + p.h - 1) / T); r++) for (let cc = c0; cc <= c1; cc++) { const row = lv.grid[r]; if (!row) continue; const ch2 = row[cc]; if (ch2 === '#' || ch2 === '-' || (ch2 === 'G' && !(lv.glass[lv.glassId[r][cc]] || {}).broken)) p.low = true; }
+          // çizim hitbox'tan iri: karakterler sahnede seçilsin
+          const k = p.low || p.climb ? 1.15 : 1.35, fx = p.x + p.w / 2, fy = p.y + p.h;
+          c.save(); c.translate(fx, fy); c.scale(k, k); c.translate(-fx, -fy); drawRoach(c, p, time, g.xm); c.restore();
+        } else { const fx = p.x + p.w / 2, fy = p.y + p.h; c.save(); c.translate(fx, fy); c.scale(1.2, 1.2); c.translate(-fx, -fy); drawDiva(c, p, time, g.xm); c.restore(); }
         if (mode !== 'local' && i === myCh) {
           c.fillStyle = 'rgba(255,255,255,.9)'; c.font = 'bold 9px Nunito, sans-serif'; c.textAlign = 'center';
-          c.fillText('SEN', p.x + p.w / 2, p.y - (p.ch ? 26 : 22));
+          c.fillText('SEN', p.x + p.w / 2, p.y + p.h - (p.ch ? 76 : (p.low ? 28 : 56)));
         }
       });
 
@@ -1667,7 +1839,7 @@
     }, 100);
     cleanups.push(() => clearInterval(lobbyTimer));
     // test için: adres çubuğunda ?bddebug varsa durum dışarı açılır
-    if (/bddebug/.test(location.search)) window.__bd = { get game() { return game; }, get mode() { return mode; }, get screen() { return screen; }, start: id => { mode = 'local'; startLevel(LEVELS.find(L => L.id === id)); } };
+    if (/bddebug/.test(location.search)) window.__bd = { get game() { return game; }, get mode() { return mode; }, get screen() { return screen; }, start: id => { mode = 'local'; startLevel(LEVELS.find(L => L.id === id)); }, paused: false, tick: n => { for (let i = 0; i < n && game; i++) tick(STEP); }, STEP };
     const onX = window.Portal && Portal.xmas ? Portal.xmas.onChange(() => { if (game) { game.xm = xmasOn() || !!game.L.yb; game.static = buildStatic(game.lv, 2, game.xm); } }) : null;
 
     return {
