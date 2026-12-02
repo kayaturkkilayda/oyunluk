@@ -177,7 +177,7 @@ for it in json.load(open(sys.argv[1])):
     if pcm is None: sys.exit('Tüm modellerin günlük kotası doldu; yarın tekrar çalıştırın (biten replikler atlanır).')
     fmt = ['-f', 'wav'] if pcm[:4] == b'RIFF' else ['-f', 's16le', '-ar', '24000', '-ac', '1']
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *fmt, '-i', '-',
-                    '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=-16:TP=-1.5',
+                    '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=-16:TP=-1.5,areverse,afade=t=in:d=0.12,areverse,afade=t=in:d=0.02,apad=pad_dur=0.2',
                     '-ar', '24000', '-ac', '1', '-b:a', '64k', out], input=pcm, check=True)
     manifest[key] = os.path.basename(out); print(key, '->', out, model, flush=True)
     models[key] = model; json.dump(models, open(OUT + '/models.json', 'w'), ensure_ascii=False, indent=1)
