@@ -86,13 +86,39 @@
   // ---------- ses ----------
   function makeAudio() {
     let ac = null, muted = false;
-    const ctx = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ac.state === 'suspended') ac.resume(); return ac; };
+    const ctx = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); decodeAll(ac); } catch (e) { return null; } } if (ac.state === 'suspended') ac.resume(); return ac; };
     let noise = null;
+    // Gerçek slime kayıtları (Freesound, CC0): bkz. ses/KAYNAKLAR.md
+    const FILES = { ezme1: 1, ezme2: 1.9, cekme: 2.4, sapla: 1.6 }; // ad: ses düzeyi düzeltmesi
+    const raw = {}, bufs = {};
+    Object.keys(FILES).forEach(n => {
+      try { raw[n] = fetch('games/slime-atolyesi/ses/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null); } catch (e) { raw[n] = Promise.resolve(null); }
+    });
+    let decoding = false;
+    function decodeAll(a) {
+      if (decoding) return; decoding = true;
+      Object.keys(raw).forEach(n => raw[n].then(ab => ab && a.decodeAudioData(ab, b => { bufs[n] = b; }, () => {})));
+    }
+    function sample(a, name, rate, vol, lowpass, maxDur) {
+      decodeAll(a);
+      const b = bufs[name]; if (!b) return false;
+      const t = a.currentTime, s = a.createBufferSource(), g = a.createGain();
+      s.buffer = b; s.playbackRate.value = rate; g.gain.value = Math.min(1.5, vol * FILES[name] * .55);
+      let node = s;
+      if (lowpass) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass; s.connect(f); node = f; }
+      node.connect(g); g.connect(a.destination);
+      s.start(t); if (maxDur) { g.gain.setValueAtTime(g.gain.value, t + maxDur * .7); g.gain.linearRampToValueAtTime(0, t + maxDur); s.stop(t + maxDur + .01); }
+      return true;
+    }
     function noiseBuf(a) { if (noise) return noise; noise = a.createBuffer(1, a.sampleRate * .5, a.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return noise; }
     return {
       get muted() { return muted; }, set muted(v) { muted = v; },
       squish(amount, base) {
         const a = !muted && ctx(); if (!a) return;
+        // gerçek kayıt: taban türüne göre hız/ton değişir (bulut tok, şeffaf ıslak ve parlak)
+        const r = Math.random(), pick = amount > .6 && r < .5 ? 'cekme' : r < .75 ? 'ezme1' : 'ezme2';
+        const rate = (base === 'bulut' ? .78 : base === 'seffaf' ? 1.18 : .96) * (.9 + Math.random() * .2);
+        if (sample(a, pick, rate, .35 + amount * .65, base === 'bulut' ? 2200 : base === 'tereyagi' ? 4200 : 0)) return;
         const t = a.currentTime, s = a.createBufferSource(); s.buffer = noiseBuf(a);
         const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = base === 'seffaf' ? 6 : 2.5;
         const f0 = (base === 'bulut' ? 500 : base === 'seffaf' ? 1300 : 800) * (0.7 + Math.random() * .6);
@@ -102,12 +128,20 @@
       },
       pop() {
         const a = !muted && ctx(); if (!a) return;
+        if (sample(a, 'sapla', 1 + Math.random() * .25, .9, 0)) return;
         const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(380 + Math.random() * 200, t); o.frequency.exponentialRampToValueAtTime(90, t + .09);
         g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .11);
         o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .12);
       },
-      crackle() { for (let i = 0; i < 4; i++) setTimeout(() => this.pop(), i * 35 + Math.random() * 30); },
+      crackle() {
+        const a = !muted && ctx(); if (!a) return;
+        if (bufs.ezme1) { // kabarcık patlaması: kısa, hızlı çalınmış ıslak tıkırtılar
+          for (let i = 0; i < 4; i++) setTimeout(() => sample(a, i % 2 ? 'ezme1' : 'sapla', 1.7 + Math.random() * .6, .45, 0, .09), i * 45 + Math.random() * 30);
+          return;
+        }
+        for (let i = 0; i < 4; i++) setTimeout(() => this.pop(), i * 35 + Math.random() * 30);
+      },
       ding(n = 0) {
         const a = !muted && ctx(); if (!a) return;
         const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
