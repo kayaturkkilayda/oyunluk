@@ -66,5 +66,6 @@ window.BocekDivaSes = {
  "1|Ben ilaçtan korkmam, en tepeye çıkıyorum.": "diva-0db7fa36e2.mp3?v=g3",
  "0|Gala finali abi, bütün mahalle bizi izliyor!": "abi-df13532ac1.mp3?v=g3",
  "1|Bu gece benim gecem, ışıklar bana!": "diva-1438600a8b.mp3?v=g3",
- "1|Kırmızı halı benim için serildi tabii.": "diva-99f8422ffb.mp3?v=g3"
+ "1|Kırmızı halı benim için serildi tabii.": "diva-99f8422ffb.mp3?v=g3",
+ "0|Böceğiz abi, makarayız di mi abi?": "abi-a553cfebcc.mp3?v=g3"
 };
