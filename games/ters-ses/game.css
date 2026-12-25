@@ -31,7 +31,7 @@
 
 /* oyun */
 .ts-top { display: flex; align-items: center; gap: 12px; font-weight: 800; min-height: 44px; }
-.ts-back { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--ts-line); background: none; color: inherit; font-size: 1.2rem; }
+.ts-back { min-width: 44px; padding: 0 8px; height: 44px; border-radius: 10px; border: 2px solid var(--ts-line); background: none; color: inherit; font-size: 1.2rem; }
 .ts-score { margin-left: auto; font-variant-numeric: tabular-nums; }
 .ts-tape { background: var(--ts-tape); color: var(--ts-ink); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .ts-label { background: var(--ts-paper); border-radius: 6px; padding: 8px 12px; font-family: "Fredoka", sans-serif; font-weight: 600; display: flex; gap: 6px; border-bottom: 5px solid var(--ts-hot); overflow-wrap: anywhere; }
@@ -83,6 +83,14 @@
 .ts-say { margin: 0; }
 .ts-pass { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .ts-pass i { font-style: normal; font-size: 3rem; }
+.ts-h3 { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.2rem; }
+.ts-screen > .ts-status.bad, .ts-odadurum.bad { color: #ffc2b0; }
+.ts-code { background: var(--ts-tape); color: var(--ts-ink); border-radius: 14px; padding: 14px; text-align: center; display: flex; flex-direction: column; }
+.ts-code strong { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 2.6rem; line-height: 1.1; letter-spacing: .12em; margin-right: -.12em; }
+.ts-code small { font-weight: 800; }
+.ts-wait { margin: auto 0; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+.ts-list li.yok { opacity: .55; }
+.ts-status { overflow-wrap: anywhere; }
 @media (max-width: 480px) { .ts-screen { padding: 12px; gap: 12px; } .ts-level { padding: 11px; } .ts-level small { font-size: .78rem; } }
 
 .yilbasi .ts-root { --ts-bg: #1d5a40; --ts-hot: #ff5a55; }

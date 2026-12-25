@@ -1,7 +1,8 @@
 /* Ters Ses — ses motoru: kelime sesini yükler, mikrofondan kaydeder, ters çevirir ve çalar.
- * Kayıtlar yalnızca bellekte tutulur, hiçbir yere gönderilmez. */
+ * Kayıtlar yalnızca bellekte tutulur. Çevrimiçi odada paketle() ile küçültülüp odadakilere gider (oda.js). */
 (function () {
   'use strict';
+  const HIZ = 22050;
   const KARE = 0.02; // sessizlik ölçümü için pencere (sn)
 
   window.TersSes.motor = function () {
@@ -42,6 +43,25 @@
     }
 
     const cift = duz => ({ duz, ters: ters(duz) });
+
+    /** Sesi çevrimiçi göndermek için küçültür: 22 kHz, örnek başına 1 bayt (mu-law), base64. */
+    function paketle(buf) {
+      const x = buf.getChannelData(0), oran = buf.sampleRate / HIZ, n = Math.floor(x.length / oran), b = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        const a = Math.floor(i * oran), son = Math.max(a + 1, Math.floor((i + 1) * oran)); let t = 0;
+        for (let j = a; j < son; j++) t += x[j];
+        const v = Math.max(-1, Math.min(1, t / (son - a)));
+        b[i] = Math.round((Math.sign(v) * Math.log1p(255 * Math.abs(v)) / Math.log(256) + 1) * 127.5);
+      }
+      let m = ''; for (let i = 0; i < n; i += 8192) m += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+      return btoa(m);
+    }
+    function paketAc(p) {
+      const m = atob(p); ac();
+      const buf = ctx.createBuffer(1, Math.max(1, m.length), HIZ), y = buf.getChannelData(0);
+      for (let i = 0; i < m.length; i++) { const v = m.charCodeAt(i) / 127.5 - 1; y[i] = Math.sign(v) * (Math.pow(256, Math.abs(v)) - 1) / 255; }
+      return cift(buf);
+    }
 
     async function yukle(kelime) {
       ac();
@@ -120,6 +140,6 @@
     function iptal() { dur(); if (kayit) { kayit.iptal = true; kayit.dur(); } }
     function kapat() { bitti = true; iptal(); if (ctx) ctx.close().catch(() => {}); }
 
-    return { ac, yukle, cal, dur, kaydet, iptal, kapat };
+    return { ac, paketle, paketAc, yukle, cal, dur, kaydet, iptal, kapat };
   };
 })();
