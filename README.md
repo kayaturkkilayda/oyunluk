@@ -66,6 +66,7 @@ Portal.register({
 
 `games/ters-ses/`: ters çalan kelimeyi dinle, taklit et, taklidinin düzünden doğrusunu bul. `kelimeler.js` desteler, `ses.js` kayıt ve ters çevirme (tarayıcıda, kayıt hiçbir yere gitmez), `game.js` oyun.
 - Kelime eklemek: `kelimeler.js` içinde destenin `kolay`/`orta`/`zor` listesine yazın, `GEMINI_API_KEY=... python3 tools/ters-ses/seslendir.py` ile sesini üretin, `node tools/ters-ses/denetle.js` ile denetleyin. Ünlülerin yalnızca adları kullanılır, kendi sesleri değil.
+- "Kendi kelimeni sor": 2-8 kişi aynı cihazda. Yazılan tahmin, soranın yazdığı kelimeyle `yakinlik()` ile karşılaştırılır; doğru 2, kimse bilemezse en yakın 1 puan.
 - Mikrofon yalnızca `https` ya da `localhost` adreslerinde açılır. Artifact sayfasında `capabilities: {microphone: {}}` gerekir.
 
 ## Yerelde çalıştırma

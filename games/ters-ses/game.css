@@ -71,9 +71,15 @@
 .ts-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--ts-line); font-weight: 700; text-align: left; }
 .ts-final .ts-row { width: 100%; max-width: 380px; }
 .ts-how { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
-.ts-names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ts-names { display: flex; flex-direction: column; gap: 10px; }
+.ts-name { display: flex; gap: 8px; align-items: center; }
+.ts-name .ts-back { flex: none; }
 .ts-names label { font-weight: 800; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ts-names .ts-btn { grid-column: 1 / -1; }
+.ts-answers { max-width: none; }
+.ts-answers li { align-items: center; }
+.ts-answers li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.ts-answers li.win { color: var(--ts-tape); }
+.ts-answers .ts-back { flex: none; }
 .ts-say { margin: 0; }
 .ts-pass { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .ts-pass i { font-style: normal; font-size: 3rem; }

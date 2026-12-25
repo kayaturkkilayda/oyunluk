@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const T = window.TersSes;
-  const TUR = 5, IKILI_TUR = 6, EN_COK = TUR * 3;
+  const TUR = 5, EN_COK_KISI = 8, EN_AZ_YAKIN = 0.4, EN_COK = TUR * 3;
   const SEV = { kolay: ['Kolay', 'Kısa kelimeler'], orta: ['Orta', 'Daha uzun kelimeler'], zor: ['Zor', 'En uzun adlar'] };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const karistir = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -23,12 +23,20 @@
     return !!a && uzaklik(a, b) <= (b.length >= 10 ? 2 : b.length >= 5 ? 1 : 0);
   }
 
+  /** Tahminin kelimeye yakınlığı, 0..1. Doğru sayılan tahmin tam 1 olur. */
+  function yakinlik(yazilan, kelime) {
+    const a = okunus(yazilan), b = okunus(kelime);
+    if (!a) return 0;
+    if (dogruMu(yazilan, kelime)) return 1;
+    return Math.min(.99, Math.max(0, 1 - uzaklik(a, b) / Math.max(a.length, b.length)));
+  }
+
   const MAKARA = '<svg class="ts-reel" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><g>' +
     [0, 60, 120, 180, 240, 300].map(a => `<rect x="18" y="6" width="4" height="7" rx="1" transform="rotate(${a} 20 20)"/>`).join('') + '</g></svg>';
 
   function mount(root, api) {
     const ses = T.motor(), KEY = api.gameStoreKey;
-    const kayit = Object.assign({ en: {}, son: {}, adlar: ['', ''], deste: 'unlu' }, api.store.get(KEY, {}));
+    const kayit = Object.assign({ en: {}, son: {}, deste: 'unlu' }, api.store.get(KEY, {}));
     const sakla = () => api.store.set(KEY, kayit);
     const el = document.createElement('div');
     el.className = 'ts-root';
@@ -129,11 +137,11 @@
         <p class="ts-lead">Ters çalan kelimeyi dinle, duyduğunu taklit et. Taklidin düz çalınca doğrusu ortaya çıkar.</p>
         <div class="ts-decks" role="group" aria-label="Deste">${T.DESTELER.map(x => `<button type="button" class="ts-deck" data-d="${x.id}" aria-pressed="${x === d}"><i>${x.emoji}</i>${esc(x.ad)}</button>`).join('')}</div>
         <div class="ts-levels">${T.SEVIYELER.map(s => { const en = kayit.en[d.id + '.' + s] || 0; return `<button type="button" class="ts-level" data-s="${s}"><b>${SEV[s][0]}</b><small>${SEV[s][1]}</small>${yildizHTML(yildiz(en))}<small>${en ? `En iyi ${en}/${EN_COK}` : `${TUR} tur`}</small></button>`; }).join('')}</div>
-        <button type="button" class="ts-duo"><b>Arkadaşınla oyna</b><small>Aynı telefonda: biri gizli kelimeyi söyler, öbürü tersinden bulur</small></button>
+        <button type="button" class="ts-duo"><b>Kendi kelimeni sor</b><small>2-8 kişi, aynı telefonda: biri istediği ismi söyler, tersini en iyi çözen kazanır</small></button>
         <p class="ts-note">Kayıtların yalnızca bu sayfada durur, hiçbir yere gönderilmez.</p>`, 'ts-menu');
       el.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { kayit.deste = b.dataset.d; sakla(); menu(); $(`[data-d="${kayit.deste}"]`).focus(); }));
       el.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { ses.ac(); basla(d, b.dataset.s); }));
-      bagla('.ts-duo', () => { ses.ac(); ikiliGiris(); });
+      bagla('.ts-duo', () => { ses.ac(); grupGiris(); });
     }
 
     // ---------- tek kişilik ----------
@@ -229,76 +237,106 @@
       bagla('#ts-yine', () => basla(o.deste, o.sev)); bagla('#ts-menu', menu);
     }
 
-    // ---------- iki kişilik ----------
-    function ikiliGiris() {
-      goster(ust('Arkadaşınla oyna', '') + `
-        <ol class="ts-how"><li>Biri gizli kelimeyi ya da ünlü adını kaydeder, öbürü duymaz.</li><li>Öbürü yalnızca tersini dinler, taklit eder ve tahminini söyler.</li><li>Kaset düz çalınca doğrusu ortaya çıkar. ${IKILI_TUR} turda sırayla oynarsınız.</li></ol>
-        <form class="ts-names"><label>1. oyuncu<input type="text" maxlength="14" autocomplete="off" value="${esc(kayit.adlar[0])}" placeholder="Adı"></label><label>2. oyuncu<input type="text" maxlength="14" autocomplete="off" value="${esc(kayit.adlar[1])}" placeholder="Adı"></label>
-        <button class="ts-btn big" type="submit">Başla</button></form>`, 'ts-play');
-      bagla('.ts-back', menu);
-      $('.ts-names').addEventListener('submit', ev => {
-        ev.preventDefault();
-        const ad = [...el.querySelectorAll('.ts-names input')].map(i => i.value.trim());
-        kayit.adlar = ad; sakla();
-        gizle({ ad: ad.map((a, i) => a || `${i + 1}. oyuncu`), puan: [0, 0], no: 0 });
-      });
+    // ---------- kendi kelimeni sor (2-8 kişi, aynı cihaz) ----------
+    function grupGiris() {
+      let adlar = (kayit.grup || kayit.adlar || []).slice(0, EN_COK_KISI);
+      while (adlar.length < 2) adlar.push('');
+      const ciz = odak => {
+        goster(ust('Kendi kelimeni sor', '') + `
+          <ol class="ts-how"><li>Biri istediği ismi ya da kelimeyi söyler, oyun onu ters çevirir.</li><li>Diğerleri sırayla tersini dinler, duyduğu gibi taklit eder, taklidinin düzünü dinler ve tahminini yazar.</li><li>Doğru bilen 2 puan alır. Kimse bilemezse en yakın yazan 1 puan alır.</li></ol>
+          <form class="ts-names"><b>Oyuncular</b>${adlar.map((a, i) => `<div class="ts-name"><input type="text" maxlength="14" autocomplete="off" aria-label="${i + 1}. oyuncunun adı" placeholder="${i + 1}. oyuncu" value="${esc(a)}">${adlar.length > 2 ? `<button type="button" class="ts-back" data-sil="${i}" aria-label="${i + 1}. oyuncuyu çıkar">×</button>` : ''}</div>`).join('')}
+          ${adlar.length < EN_COK_KISI ? '<button type="button" class="ts-btn alt" id="ts-ekle">+ Oyuncu ekle</button>' : ''}
+          <button class="ts-btn big" type="submit">Başla</button></form>`, 'ts-play');
+        const oku = () => { adlar = [...el.querySelectorAll('.ts-name input')].map(i => i.value.trim()); };
+        bagla('.ts-back', menu);
+        bagla('#ts-ekle', () => { oku(); adlar.push(''); ciz(adlar.length - 1); });
+        el.querySelectorAll('[data-sil]').forEach(b => b.addEventListener('click', () => { oku(); adlar.splice(+b.dataset.sil, 1); ciz(); }));
+        $('.ts-names').addEventListener('submit', ev => {
+          ev.preventDefault(); oku(); kayit.grup = adlar; sakla(); ses.ac();
+          grupBasla(adlar.map((a, i) => a || `${i + 1}. oyuncu`));
+        });
+        if (odak != null) el.querySelectorAll('.ts-name input')[odak].focus();
+      };
+      ciz();
     }
-    const ikiliUst = o => ust(`Tur ${o.no + 1}/${IKILI_TUR}`, `${o.puan[0]} : ${o.puan[1]}`);
+    // herkes eşit sayıda sorar: 2 kişide 3'er, 3 kişide 2'şer, daha kalabalıkta 1'er kez
+    const grupBasla = ad => sor({ ad, puan: ad.map(() => 0), no: 0, tur: ad.length * (ad.length === 2 ? 3 : ad.length === 3 ? 2 : 1) });
+    const grupUst = o => ust(`Tur ${o.no + 1}/${o.tur}`, '');
 
-    function gizle(o) {
-      const a = o.no % 2, A = esc(o.ad[a]), B = esc(o.ad[1 - a]);
+    function sor(o) {
+      const a = o.no % o.ad.length;
       let gizli = null;
-      goster(ikiliUst(o) + kasetHTML(`🤫 ${A} <span>gizli kelime</span>`) + `
-        <p class="ts-say"><b>${A}</b>, aklından bir kelime ya da ünlü adı tut ve kaydet. ${B} duymasın.</p>
-        <button type="button" class="ts-btn rec big" id="ts-rec"><i>●</i> Gizli kelimeyi kaydet</button>
-        <div class="ts-hints"><button type="button" class="ts-hint" id="ts-fikir">Bana fikir ver</button></div>
-        <div class="ts-row" id="ts-tamam" hidden><button type="button" class="ts-btn alt" data-ses id="ts-dinle">▶ Kontrol et</button><button type="button" class="ts-btn" data-ses id="ts-ok">Kayıt tamam</button></div>`, 'ts-play');
+      goster(grupUst(o) + kasetHTML(`🤫 ${esc(o.ad[a])} <span>soruyor</span>`) + `
+        <p class="ts-say"><b>${esc(o.ad[a])}</b>, istediğin ismi ya da kelimeyi söyle. Diğerleri duymasın ve ekrana bakmasın.</p>
+        <button type="button" class="ts-btn rec big" id="ts-rec"><i>●</i> Kelimeyi söyle</button>
+        <form class="ts-names" id="ts-tamam" hidden>
+          <label>Söylediğin kelimeyi yaz<input type="text" id="ts-kelime" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Tahminler bununla karşılaştırılır"></label>
+          <div class="ts-row"><button type="button" class="ts-btn alt" data-ses id="ts-dinle">Tersini dinle</button><button type="submit" class="ts-btn" data-ses>Tamam</button></div>
+        </form>
+        <div class="ts-hints"><button type="button" class="ts-hint" id="ts-fikir">Bana fikir ver</button></div>`, 'ts-play');
       bagla('.ts-back', menu); dalga(null, 0);
       const hepsi = T.DESTELER.flatMap(d => [...d.kolay, ...d.orta]);
       bagla('#ts-fikir', () => { $('#ts-fikir').textContent = hepsi[Math.random() * hepsi.length | 0] + ' (başka)'; });
-      kayitDugmesi('#ts-rec', 5, r => { gizli = r; dalga(r.duz, 0); durum('Kaydedildi. İstersen yeniden kaydet.'); $('#ts-tamam').hidden = false; });
-      bagla('#ts-dinle', () => cal(gizli.duz, 'Kayıt çalıyor', false));
-      bagla('#ts-ok', () => {
-        goster(ikiliUst(o) + `<div class="ts-pass"><i>📱</i><h2 class="ts-h">Telefonu ver: ${B}</h2><p class="ts-lead">Kelimenin yalnızca tersini duyacaksın.</p><button type="button" class="ts-btn big" id="ts-al">Hazırım</button></div>`, 'ts-play');
-        bagla('.ts-back', menu); bagla('#ts-al', () => bul(o, gizli));
+      kayitDugmesi('#ts-rec', 5, r => { gizli = r; dalga(r.duz, 0); durum('Kaydedildi. Beğenmezsen yeniden söyle.'); $('#ts-tamam').hidden = false; });
+      bagla('#ts-dinle', () => cal(gizli.ters, 'Ters çalıyor', true));
+      $('#ts-tamam').addEventListener('submit', ev => {
+        ev.preventDefault();
+        const kelime = $('#ts-kelime').value.trim();
+        if (!T.sade(kelime)) { durum('Önce söylediğin kelimeyi yaz.', true); $('#ts-kelime').focus(); return; }
+        const sira = o.ad.map((_, i) => (a + i) % o.ad.length).slice(1);
+        ver(o, { a, kelime, gizli, sira, cevap: [] });
       });
     }
 
-    function bul(o, gizli) {
-      const b = 1 - o.no % 2, B = esc(o.ad[b]);
+    function ver(o, t) {
+      const kim = t.sira[t.cevap.length];
+      if (kim === undefined) { grupSonuc(o, t); return; }
+      goster(grupUst(o) + `<div class="ts-pass"><i>📱</i><h2 class="ts-h">Sıra: ${esc(o.ad[kim])}</h2><p class="ts-lead">Telefonu ver. Diğerleri dinlemesin, herkes kendi tahminini yazacak.</p><button type="button" class="ts-btn big" id="ts-al">Hazırım</button></div>`, 'ts-play');
+      bagla('.ts-back', menu); bagla('#ts-al', () => tahminEt(o, t, kim));
+    }
+
+    function tahminEt(o, t, kim) {
       let taklit = null;
-      goster(ikiliUst(o) + kasetHTML(`👂 ${B} <span>tahmin ediyor</span>`) + `
+      goster(grupUst(o) + kasetHTML(`👂 ${esc(o.ad[kim])} <span>tahmin ediyor</span>`) + `
         <div class="ts-row"><button type="button" class="ts-btn" data-ses id="ts-ters">⏪ Ters dinle</button><button type="button" class="ts-btn alt" data-ses id="ts-yavas">Yavaş</button></div>
         <div class="ts-row"><button type="button" class="ts-btn rec" id="ts-rec"><i>●</i> Taklit et</button><button type="button" class="ts-btn alt" data-ses id="ts-ben" hidden>▶ Taklidimi çal</button></div>
-        <p class="ts-say">Tahminini yüksek sesle söyle, sonra kaseti düz çevir.</p>
-        <button type="button" class="ts-btn big" data-ses id="ts-ac">Doğrusunu çal</button>`, 'ts-play');
+        <form class="ts-form"><input type="text" aria-label="Tahminin" placeholder="Doğrusu ne?" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" maxlength="40"><button class="ts-btn" type="submit" data-ses>Gönder</button></form>
+        <div class="ts-hints"><button type="button" class="ts-hint" data-ses id="ts-pas">Pas geç</button></div>`, 'ts-play');
       bagla('.ts-back', menu);
       const benimki = () => cal(taklit.ters, 'Taklidin düz çalıyor. Ne duydun?', false);
-      bagla('#ts-ters', () => cal(gizli.ters, 'Ters çalıyor', true));
-      bagla('#ts-yavas', () => cal(gizli.ters, 'Ters çalıyor, yavaş', true, .7));
-      kayitDugmesi('#ts-rec', Math.min(8, gizli.duz.duration * 2 + 2.5), r => { taklit = r; $('#ts-ben').hidden = false; benimki(); });
+      bagla('#ts-ters', () => cal(t.gizli.ters, 'Ters çalıyor', true));
+      bagla('#ts-yavas', () => cal(t.gizli.ters, 'Ters çalıyor, yavaş', true, .7));
+      kayitDugmesi('#ts-rec', Math.min(8, t.gizli.duz.duration * 2 + 2.5), r => { taklit = r; $('#ts-ben').hidden = false; benimki(); });
       bagla('#ts-ben', benimki);
-      bagla('#ts-ac', () => {
-        goster(ikiliUst(o) + kasetHTML(`🔓 ${esc(o.ad[1 - b])} <span>gizli kelime</span>`) + `
-          <div class="ts-row"><button type="button" class="ts-btn alt" id="ts-duz">Doğrusu</button>${taklit ? '<button type="button" class="ts-btn alt" id="ts-ben">Taklidim</button>' : ''}</div>
-          <p class="ts-say"><b>${B}</b> doğru bildi mi?</p>
-          <div class="ts-row"><button type="button" class="ts-btn big" id="ts-evet">Bildi, +1</button><button type="button" class="ts-btn big alt" id="ts-hayir">Bilemedi</button></div>`, 'ts-play');
-        bagla('.ts-back', menu);
-        bagla('#ts-duz', () => cal(gizli.duz, 'Doğrusu çalıyor', false));
-        bagla('#ts-ben', () => cal(taklit.ters, 'Taklidin düz çalıyor', false));
-        const sonraki = p => { o.puan[b] += p; o.no++; if (o.no >= IKILI_TUR) ikiliFinal(o); else gizle(o); };
-        bagla('#ts-evet', () => sonraki(1)); bagla('#ts-hayir', () => sonraki(0));
-        cal(gizli.duz, 'Doğrusu çalıyor', false);
-      });
-      cal(gizli.ters, 'Ters çalıyor', true);
+      const gonder = yazi => { t.cevap.push({ kim, yazi, taklit, yakin: yakinlik(yazi, t.kelime) }); ver(o, t); };
+      $('.ts-form').addEventListener('submit', ev => { ev.preventDefault(); const y = $('.ts-form input').value.trim(); if (T.sade(y)) gonder(y); });
+      bagla('#ts-pas', () => gonder(''));
+      cal(t.gizli.ters, 'Ters çalıyor', true);
     }
 
-    function ikiliFinal(o) {
-      const [x, y] = o.puan;
-      goster(`<h2 class="ts-h">${x === y ? 'Berabere' : `${esc(o.ad[x > y ? 0 : 1])} kazandı`}</h2>
-        <ul class="ts-list">${o.ad.map((a, i) => `<li><span>${esc(a)}</span><b>${o.puan[i]}</b></li>`).join('')}</ul>
+    function grupSonuc(o, t) {
+      const enIyi = Math.max(...t.cevap.map(c => c.yakin)), kazanc = enIyi === 1 ? 2 : enIyi >= EN_AZ_YAKIN ? 1 : 0;
+      t.cevap.sort((x, y) => y.yakin - x.yakin).forEach(c => { c.puan = c.yakin === enIyi ? kazanc : 0; o.puan[c.kim] += c.puan; });
+      const son = o.no === o.tur - 1;
+      goster(grupUst(o) + kasetHTML(`🔓 ${esc(o.ad[t.a])} <span>sordu</span>`) + `
+        <div class="ts-reveal ${kazanc ? 'ok' : 'no'}"><small>${kazanc === 2 ? 'Doğru bilen var' : kazanc ? 'En yakın tahmin kazandı' : 'Kimse yaklaşamadı'}</small><strong>${esc(t.kelime)}</strong></div>
+        <ul class="ts-list ts-answers">${t.cevap.map((c, i) => `<li class="${c.puan ? 'win' : ''}"><span><b>${esc(o.ad[c.kim])}</b><small>${c.yazi ? `${esc(c.yazi)}, ${c.yakin === 1 ? 'doğru' : `%${Math.round(c.yakin * 100)} yakın`}` : 'Pas geçti'}</small></span>${c.taklit ? `<button type="button" class="ts-back" data-cal="${i}" aria-label="${esc(o.ad[c.kim])} taklidini çal">▶</button>` : ''}<b>+${c.puan}</b></li>`).join('')}</ul>
+        <div class="ts-row"><button type="button" class="ts-btn alt" id="ts-duz">Doğrusunu çal</button><button type="button" class="ts-btn" id="ts-next">${son ? 'Sonucu gör' : 'Sonraki tur'}</button></div>
+        <p class="ts-note">Puanlar: ${o.ad.map((a, i) => `${esc(a)} ${o.puan[i]}`).join(', ')}</p>`, 'ts-play');
+      bagla('.ts-back', menu);
+      bagla('#ts-duz', () => cal(t.gizli.duz, 'Doğrusu çalıyor', false));
+      el.querySelectorAll('[data-cal]').forEach(b => b.addEventListener('click', () => { const c = t.cevap[+b.dataset.cal]; cal(c.taklit.ters, `${o.ad[c.kim]} böyle söyledi`, false); }));
+      bagla('#ts-next', () => { o.no++; if (son) grupFinal(o); else sor(o); });
+      cal(t.gizli.duz, 'Doğrusu çalıyor', false);
+    }
+
+    function grupFinal(o) {
+      const en = Math.max(...o.puan), birinci = o.ad.filter((_, i) => o.puan[i] === en);
+      goster(`<h2 class="ts-h">${birinci.length > 1 ? 'Berabere' : `${esc(birinci[0])} kazandı`}</h2>
+        ${birinci.length > 1 ? `<p class="ts-lead">${birinci.map(esc).join(', ')}</p>` : ''}
+        <ul class="ts-list">${o.ad.map((a, i) => [a, o.puan[i]]).sort((x, y) => y[1] - x[1]).map(([a, p]) => `<li><span>${esc(a)}</span><b>${p}</b></li>`).join('')}</ul>
         <div class="ts-row"><button type="button" class="ts-btn" id="ts-yine">Rövanş</button><button type="button" class="ts-btn alt" id="ts-menu">Menü</button></div>`, 'ts-final');
-      bagla('#ts-yine', () => gizle({ ad: o.ad, puan: [0, 0], no: 0 })); bagla('#ts-menu', menu);
+      bagla('#ts-yine', () => grupBasla(o.ad)); bagla('#ts-menu', menu);
     }
 
     menu();
@@ -328,9 +366,9 @@
     category: 'zeka',
     isNew: true,
     short: 'Tersini taklit et, doğrusunu bul',
-    tags: ['ters ses', 'tersten', 'kelime', 'ünlüler', 'tahmin', 'mikrofon', 'parti', 'iki kişilik', 'mobil'],
-    heroFacts: [`${ADET} kelime`, `${T.DESTELER.length} deste`, 'Tek başına ya da iki kişi'],
-    description: `Bir kelime ya da ünlü adı ters çalar. Duyduğunu taklit edip kaydedersin, kaydın ters çevrilince kelimenin düzü ortaya çıkar ve doğrusunu tahmin edersin. ${T.DESTELER.length} destede ${ADET} kelime var. Arkadaşınla aynı telefonda birbirinize gizli kelime de sorabilirsiniz. Mikrofon kullanmadan yalnızca dinleyerek de tek kişilik oynanır.`,
+    tags: ['ters ses', 'tersten', 'kelime', 'ünlüler', 'tahmin', 'mikrofon', 'parti', 'grup oyunu', 'mobil'],
+    heroFacts: [`${ADET} kelime`, `${T.DESTELER.length} deste`, 'Tek başına ya da 2-8 kişi'],
+    description: `Bir kelime ya da ünlü adı ters çalar. Duyduğunu taklit edip kaydedersin, kaydın ters çevrilince kelimenin düzü ortaya çıkar ve doğrusunu tahmin edersin. ${T.DESTELER.length} destede ${ADET} kelime var. "Kendi kelimeni sor" bölümünde 2-8 kişi aynı telefonda oynar: biri istediği ismi söyler, diğerleri tersini taklit edip tahminini yazar, en yakın tahmin kazanır. Mikrofon kullanmadan yalnızca dinleyerek de tek kişilik oynanır.`,
     howTo: [
       'Bir deste ve zorluk seç. Kelime ters çalar, istediğin kadar tekrar dinle.',
       'Taklit et düğmesine bas, duyduğun garip sesi aynen söyle ve Bitir düğmesine bas.',
@@ -341,5 +379,5 @@
     drawCover,
     mount,
   });
-  T.dogruMu = dogruMu;
+  T.dogruMu = dogruMu; T.yakinlik = yakinlik;
 })();
