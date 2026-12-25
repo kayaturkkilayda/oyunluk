@@ -1,0 +1,78 @@
+"""Ters Ses kelimelerini Gemini TTS ile seslendirir.
+Ücretsiz kota günde ~10 istek olduğu için kelimeler 12'şerli tek istekte, aralarında
+sessizlikle okutulur ve sessizlikten bölünür. Parça sayısı ya da yazıya dökümü tutmayan
+kelimeler atlanır; betik yeniden çalıştırılınca yalnızca eksikleri üretir.
+Kullanım (depo kökünde): GEMINI_API_KEY=... python3 tools/ters-ses/seslendir.py [en fazla istek]"""
+import base64, difflib, io, json, os, re, subprocess, sys, time, urllib.error, urllib.request, wave
+import numpy as np
+
+KEY = os.environ['GEMINI_API_KEY']
+MODELS = ['gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']
+STT = 'gemini-3.5-flash-lite'
+RATE, BATCH = 24000, 12
+LIMIT = int(sys.argv[1]) if len(sys.argv) > 1 else 99
+
+def post(model, body):
+    req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+                                 json.dumps(body).encode(), {'Content-Type': 'application/json', 'x-goog-api-key': KEY})
+    return json.load(urllib.request.urlopen(req, timeout=180))['candidates'][0]['content']['parts'][0]
+
+def speak(words):
+    prompt = ('Aşağıdaki kelimeleri Türkçe, net, canlı ve doğal bir sunucu sesiyle oku. Her satırı tek nefeste, orta hızda söyle; '
+              'satırlar arasında tam 2 saniye sus. Başka hiçbir şey söyleme.\n\n' + '\n\n[2 saniye sessizlik]\n\n'.join(w + '.' for w in words))
+    body = {'contents': [{'parts': [{'text': prompt}]}], 'generationConfig': {'responseModalities': ['AUDIO'],
+            'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': 'Puck'}}}}}
+    while MODELS:
+        try:
+            raw = base64.b64decode(post(MODELS[0], body)['inlineData']['data'])
+            if raw[:4] == b'RIFF': raw = wave.open(io.BytesIO(raw)).readframes(10**9)
+            return np.frombuffer(raw[:len(raw) // 2 * 2], '<i2')
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode(errors='ignore'); print('  ', MODELS[0], e.code, re.sub(r'\s+', ' ', msg)[:200], flush=True)
+            if e.code == 429 and re.search(r'retry in ([\d.]+)s', msg) and not re.search('PerDay|per day|limit: 0', msg): time.sleep(45)
+            elif e.code >= 500: time.sleep(15); MODELS.append(MODELS.pop(0))
+            else: MODELS.pop(0)
+        except Exception as e: print('  ', MODELS[0], repr(e)[:150], flush=True); MODELS.pop(0)
+    sys.exit('Günlük kota doldu; yarın yeniden çalıştırın.')
+
+def split(x, n):
+    """Sessizlikten n parçaya böl; eşik, n parça çıkana dek denenir."""
+    w = RATE // 100; e = np.sqrt((x[:len(x) // w * w].reshape(-1, w).astype(float) ** 2).mean(1))
+    on = np.flatnonzero(e > max(120, e.max() * .02))
+    for gap in (60, 80, 45, 100, 35, 130):
+        cuts = np.flatnonzero(np.diff(on) > gap)
+        a = np.r_[on[0], on[cuts + 1]]; b = np.r_[on[cuts], on[-1]]
+        keep = (b - a) > 12
+        if keep.sum() == n: return [x[max(0, s - 4) * w:(t + 10) * w] for s, t in zip(a[keep], b[keep])]
+    return None
+
+def mp3(x, out=None):
+    p = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-',
+                        '-ar', str(RATE), '-b:a', '56k', '-f', 'mp3', out or '-'], input=x.tobytes(), capture_output=True, check=True)
+    return p.stdout
+
+def norm(s): return re.sub(r'[^a-z0-9]', '', s.replace('İ', 'i').replace('I', 'ı').lower().translate(str.maketrans('çğıöşüâîû', 'cgiosuaiu')))
+
+def hear(segs):
+    """Her parçayı ayrı ses olarak gönderip yazıya döktürür."""
+    parts = [{'text': f'{len(segs)} kısa Türkçe ses kaydı var. Her birinde duyduğunu sırayla yaz. Yalnızca JSON metin dizisi döndür.'}]
+    parts += [{'inlineData': {'mimeType': 'audio/mp3', 'data': base64.b64encode(mp3(s)).decode()}} for s in segs]
+    for a in range(4):
+        try: return json.loads(post(STT, {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json'}})['text'])
+        except Exception as e: print('   döküm', repr(e)[:120], flush=True); time.sleep(20)
+    return None
+
+todo = json.loads(subprocess.check_output(['node', os.path.join(os.path.dirname(__file__), 'denetle.js'), '--eksik']))
+for i in range(0, min(len(todo), LIMIT * BATCH), BATCH):
+    chunk = todo[i:i + BATCH]
+    segs = split(speak([w for w, _ in chunk]), len(chunk))
+    if not segs: print('parça sayısı tutmadı:', [w for w, _ in chunk], flush=True); continue
+    got = hear(segs)
+    if not got or len(got) != len(segs): print('döküm tutmadı', got, flush=True); continue
+    for (word, path), seg, g in zip(chunk, segs, got):
+        if not .25 < len(seg) / RATE < 3.2: print(f'  ATLANDI {word!r}: {len(seg) / RATE:.1f}s', flush=True); continue
+        r = difflib.SequenceMatcher(None, norm(word), norm(str(g))).ratio()
+        if r < .75: print(f'  ATLANDI {word!r} -> {g!r}', flush=True); continue
+        x = seg.astype(float); x *= min(26000 / np.abs(x).max(), 3500 / np.sqrt((x ** 2).mean()))
+        mp3(x.astype('<i2'), path)
+        print(f'  {word} ({len(seg) / RATE:.1f}s) duyulan: {g}', flush=True)
