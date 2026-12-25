@@ -62,6 +62,13 @@ Portal.register({
 ## İngilizce Çengel Bulmaca'ya bulmaca eklemek
 `games/cengel/levels.js` içindeki `LEVELS` listesine `{ id, diff, title, emoji, target, words }` ekleyin; her kelime `['CEVAP', 'Türkçe ipucu', 'English clue']`. Sonra `node tools/cengel-build.js` ızgarayı üretir (`games/cengel/layouts.js`), `node tools/check-cengel.js` her ızgarayı denetler (kesişen harfler, istenmeyen kelime, bağlılık, iki dilde ipucu). Bir kelime yerleşmiyorsa başka kelimelerle daha çok harf paylaşan bir kelimeyle değiştirin.
 
+## Ters Ses
+
+`games/ters-ses/`: ters çalan kelimeyi dinle, taklit et, taklidinin düzünden doğrusunu bul. `kelimeler.js` desteler, `ses.js` kayıt ve ters çevirme (tarayıcıda, kayıt hiçbir yere gitmez), `game.js` oyun.
+- Kelime eklemek: `kelimeler.js` içinde destenin `kolay`/`orta`/`zor` listesine yazın, `GEMINI_API_KEY=... python3 tools/ters-ses/seslendir.py` ile sesini üretin, `node tools/ters-ses/denetle.js` ile denetleyin. Ünlülerin yalnızca adları kullanılır, kendi sesleri değil.
+- "Kendi kelimeni sor": aynı cihazda 2-8 kişi ya da `oda.js` ile çevrimiçi 2-12 kişi (6 harfli kod ya da `?oda=KOD#oyun-ters-ses` bağlantısı). Çevrimiçi mesajlar oda kodundan türetilen anahtarla şifrelenip herkese açık MQTT aktarıcılarından geçer; kuranın sayfası sunucudur. Artifact sayfasında çevrimiçi çalışmaz. Test için `window.TS_BROKERS` ve `window.TS_MQTT_URL` değiştirilebilir. Yazılan tahmin, soranın yazdığı kelimeyle `yakinlik()` ile karşılaştırılır; doğru 2, kimse bilemezse en yakın 1 puan.
+- Mikrofon yalnızca `https` ya da `localhost` adreslerinde açılır. Artifact sayfasında `capabilities: {microphone: {}}` gerekir.
+
 ## Yerelde çalıştırma
 ```
 python3 -m http.server 8000

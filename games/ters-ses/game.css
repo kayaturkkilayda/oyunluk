@@ -1,0 +1,96 @@
+/* Ters Ses — sarı kaset, petrol zemin (tek tema) */
+.ts-root { --ts-bg: #12454a; --ts-ink: #12302f; --ts-paper: #fff6df; --ts-tape: #ffb52e; --ts-hot: #ff6b4a; --ts-line: rgba(255,246,223,.28);
+  position: absolute; inset: 0; overflow-y: auto; background: var(--ts-bg); color: var(--ts-paper); font-family: "Nunito", system-ui, sans-serif; }
+.ts-root * { box-sizing: border-box; }
+.ts-root [hidden] { display: none !important; }
+.ts-root button { font-family: inherit; cursor: pointer; }
+.ts-root button:disabled { cursor: default; opacity: .45; }
+.ts-root :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ts-screen { min-height: 100%; max-width: 620px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.ts-menu, .ts-final { justify-content: center; }
+.ts-final { align-items: center; text-align: center; }
+.ts-h { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.8rem; }
+.ts-lead { margin: 0; max-width: 48ch; }
+.ts-note { margin: 0; font-size: .85rem; opacity: .8; }
+
+/* menü */
+.ts-decks { display: flex; flex-wrap: wrap; gap: 8px; }
+.ts-deck { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 2px solid var(--ts-line); background: none; color: inherit; font-weight: 800; display: flex; gap: 8px; align-items: center; }
+.ts-deck i { font-style: normal; }
+.ts-deck[aria-pressed="true"] { background: var(--ts-paper); color: var(--ts-ink); border-color: var(--ts-paper); }
+.ts-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ts-level, .ts-duo { border: 0; border-radius: 12px; padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 4px; color: var(--ts-ink); background: var(--ts-tape); }
+.ts-level b, .ts-duo b { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.2rem; }
+.ts-level small, .ts-duo small { font-size: .84rem; font-weight: 700; line-height: 1.35; }
+.ts-level .ts-stars { margin-top: auto; }
+.ts-duo { background: var(--ts-paper); }
+.ts-stars { color: rgba(18,48,47,.28); font-size: 1.2rem; letter-spacing: 2px; }
+.ts-stars b { color: var(--ts-ink); font-weight: 400; }
+.ts-final .ts-stars { font-size: 2.2rem; color: var(--ts-line); }
+.ts-final .ts-stars b { color: var(--ts-tape); }
+
+/* oyun */
+.ts-top { display: flex; align-items: center; gap: 12px; font-weight: 800; min-height: 44px; }
+.ts-back { min-width: 44px; padding: 0 8px; height: 44px; border-radius: 10px; border: 2px solid var(--ts-line); background: none; color: inherit; font-size: 1.2rem; }
+.ts-score { margin-left: auto; font-variant-numeric: tabular-nums; }
+.ts-tape { background: var(--ts-tape); color: var(--ts-ink); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ts-label { background: var(--ts-paper); border-radius: 6px; padding: 8px 12px; font-family: "Fredoka", sans-serif; font-weight: 600; display: flex; gap: 6px; border-bottom: 5px solid var(--ts-hot); overflow-wrap: anywhere; }
+.ts-label span { margin-left: auto; font-family: "Nunito", sans-serif; font-weight: 800; font-size: .88rem; white-space: nowrap; }
+.ts-window { background: var(--ts-ink); border-radius: 40px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
+.ts-window canvas { flex: 1; min-width: 0; height: 60px; }
+.ts-reel { width: 46px; height: 46px; flex: none; }
+.ts-reel circle { fill: var(--ts-paper); }
+.ts-reel rect { fill: var(--ts-ink); }
+.ts-tape.ileri .ts-reel { animation: ts-don 1.6s linear infinite; }
+.ts-tape.geri .ts-reel { animation: ts-don 1.6s linear infinite reverse; }
+@keyframes ts-don { to { transform: rotate(360deg); } }
+.ts-status { margin: 0; min-height: 1.5em; text-align: center; font-weight: 800; font-size: .95rem; }
+.ts-status.bad { color: #8a1c0c; }
+.ts-row { display: flex; gap: 10px; }
+.ts-row > * { flex: 1; min-width: 0; }
+.ts-btn { min-height: 50px; padding: 10px 14px; border-radius: 12px; border: 2px solid transparent; background: var(--ts-paper); color: var(--ts-ink); font-weight: 800; font-size: 1rem; }
+.ts-btn.alt { background: none; border-color: var(--ts-line); color: var(--ts-paper); }
+.ts-btn.big { width: 100%; min-height: 56px; font-size: 1.08rem; }
+.ts-btn.rec { background: var(--ts-hot); color: #2a0d05; }
+.ts-btn.rec i { font-style: normal; }
+.ts-btn.rec.on { background: linear-gradient(90deg, #fff 0 calc(var(--p, 0) * 100%), #ffc4b4 calc(var(--p, 0) * 100%)); }
+.ts-form { display: flex; gap: 10px; }
+.ts-form input, .ts-names input { width: 100%; min-width: 0; min-height: 50px; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ts-ink); font: 800 1.05rem "Nunito", sans-serif; }
+.ts-form .ts-btn { flex: none; }
+.ts-hints { display: flex; flex-wrap: wrap; gap: 8px; }
+.ts-hint { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; border: 2px dashed var(--ts-line); background: none; color: inherit; font-weight: 700; font-size: .92rem; }
+.ts-hint small { opacity: .8; }
+.ts-hint.open { border-style: solid; white-space: pre-wrap; font-weight: 800; }
+.ts-reveal { text-align: center; display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
+.ts-reveal strong { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: clamp(1.8rem, 8vw, 2.6rem); line-height: 1.15; }
+.ts-reveal small { font-weight: 800; font-size: 1rem; }
+.ts-reveal.ok small { color: #9be7b4; }
+.ts-reveal.no small { color: #ffc2b0; }
+.ts-reveal em { font-style: normal; opacity: .75; }
+.ts-list { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 380px; }
+.ts-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--ts-line); font-weight: 700; text-align: left; }
+.ts-final .ts-row { width: 100%; max-width: 380px; }
+.ts-how { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+.ts-names { display: flex; flex-direction: column; gap: 10px; }
+.ts-name { display: flex; gap: 8px; align-items: center; }
+.ts-name .ts-back { flex: none; }
+.ts-names label { font-weight: 800; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ts-answers { max-width: none; }
+.ts-answers li { align-items: center; }
+.ts-answers li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.ts-answers li.win { color: var(--ts-tape); }
+.ts-answers .ts-back { flex: none; }
+.ts-say { margin: 0; }
+.ts-pass { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.ts-pass i { font-style: normal; font-size: 3rem; }
+.ts-h3 { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.2rem; }
+.ts-screen > .ts-status.bad, .ts-odadurum.bad { color: #ffc2b0; }
+.ts-code { background: var(--ts-tape); color: var(--ts-ink); border-radius: 14px; padding: 14px; text-align: center; display: flex; flex-direction: column; }
+.ts-code strong { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 2.6rem; line-height: 1.1; letter-spacing: .12em; margin-right: -.12em; }
+.ts-code small { font-weight: 800; }
+.ts-wait { margin: auto 0; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+.ts-list li.yok { opacity: .55; }
+.ts-status { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .ts-screen { padding: 12px; gap: 12px; } .ts-level { padding: 11px; } .ts-level small { font-size: .78rem; } }
+
+.yilbasi .ts-root { --ts-bg: #1d5a40; --ts-hot: #ff5a55; }
