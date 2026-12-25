@@ -57,9 +57,6 @@
 .ts-form { display: flex; gap: 10px; }
 .ts-form input, .ts-names input { width: 100%; min-width: 0; min-height: 50px; border: 0; border-radius: 12px; padding: 10px 14px; background: #fff; color: var(--ts-ink); font: 800 1.05rem "Nunito", sans-serif; }
 .ts-form .ts-btn { flex: none; }
-.ts-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ts-opt { min-height: 52px; padding: 8px 10px; border-radius: 12px; border: 0; background: var(--ts-paper); color: var(--ts-ink); font-weight: 800; font-size: 1rem; }
-.ts-opt:disabled { text-decoration: line-through; }
 .ts-hints { display: flex; flex-wrap: wrap; gap: 8px; }
 .ts-hint { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; border: 2px dashed var(--ts-line); background: none; color: inherit; font-weight: 700; font-size: .92rem; }
 .ts-hint small { opacity: .8; }

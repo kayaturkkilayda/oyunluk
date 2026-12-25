@@ -3,7 +3,7 @@
   'use strict';
   const T = window.TersSes;
   const TUR = 5, IKILI_TUR = 6, EN_COK = TUR * 3;
-  const SEV = { kolay: ['Kolay', 'Kısa kelimeler, 4 şık'], orta: ['Orta', 'Cevabı yazarsın'], zor: ['Zor', 'Uzun adlar, cevabı yazarsın'] };
+  const SEV = { kolay: ['Kolay', 'Kısa kelimeler'], orta: ['Orta', 'Daha uzun kelimeler'], zor: ['Zor', 'En uzun adlar'] };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const karistir = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const tersYazi = w => [...w.toLocaleLowerCase('tr')].reverse().join('');
@@ -154,7 +154,7 @@
         <div class="ts-hints" id="ts-hints"></div>`, 'ts-play');
       bagla('.ts-back', menu);
       durum('Kaset hazırlanıyor…'); dalga(null, 0);
-      let kaset = null, taklit = null, hak, deger = 3;
+      let kaset = null, taklit = null, hak = 3, deger = 3;
       try { kaset = await ses.yukle(kelime); }
       catch (err) {
         if (e !== ekran) return;
@@ -179,14 +179,6 @@
         if (hak <= 0) { bitir(0); return true; }
         durum(`Bu değil. ${hak} hakkın kaldı.`, true); return false;
       };
-      const siklar = () => {
-        hak = 2;
-        const digerleri = karistir(d[o.sev].filter(w => w !== kelime)).slice(0, 3);
-        $('#ts-guess').innerHTML = `<div class="ts-opts">${karistir([kelime, ...digerleri]).map(w => `<button type="button" class="ts-opt" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
-        el.querySelectorAll('.ts-opt').forEach(b => b.addEventListener('click', () => {
-          if (b.dataset.w === kelime) bitir(deger); else if (!yanlis()) b.disabled = true;
-        }));
-      };
       const ipucu = (id, ad, bedel, f) => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'ts-hint'; b.id = id; b.innerHTML = `${ad} <small>−${bedel}</small>`;
@@ -194,27 +186,22 @@
         $('#ts-hints').appendChild(b);
       };
       const yaz = (b, t) => { const s = document.createElement('span'); s.className = 'ts-hint open'; s.textContent = t; b.replaceWith(s); };
-      if (o.sev === 'kolay') siklar();
-      else {
-        hak = 3;
-        $('#ts-guess').innerHTML = `<form class="ts-form"><input type="text" aria-label="Tahminin" placeholder="Doğrusu ne?" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" maxlength="40"><button class="ts-btn" type="submit">Tahmin et</button></form>`;
-        $('.ts-form').addEventListener('submit', ev => {
-          ev.preventDefault();
-          const inp = $('.ts-form input');
-          if (!T.sade(inp.value)) return;
-          if (dogruMu(inp.value, kelime)) { bitir(deger); return; }
-          if (!yanlis()) inp.select();
-        });
-        ipucu('ts-h1', 'İlk harf', 1, b => yaz(b, kelime.split(' ').map(w => w[0] + ' ' + '_ '.repeat([...w].length - 1).trim()).join('   ')));
-        ipucu('ts-h2', 'Şıklar', 1, b => { b.remove(); siklar(); });
-      }
+      $('#ts-guess').innerHTML = `<form class="ts-form"><input type="text" aria-label="Tahminin" placeholder="Doğrusu ne?" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" maxlength="40"><button class="ts-btn" type="submit">Tahmin et</button></form>`;
+      $('.ts-form').addEventListener('submit', ev => {
+        ev.preventDefault();
+        const inp = $('.ts-form input');
+        if (!T.sade(inp.value)) return;
+        if (dogruMu(inp.value, kelime)) { bitir(deger); return; }
+        if (!yanlis()) inp.select();
+      });
+      ipucu('ts-h1', 'İlk harf', 1, b => yaz(b, kelime.split(' ').map(w => w[0] + ' ' + '_ '.repeat([...w].length - 1).trim()).join('   ')));
       ipucu('ts-h3', 'Ters yazılışı', 2, b => yaz(b, tersYazi(kelime)));
       const pas = document.createElement('button');
       pas.type = 'button'; pas.className = 'ts-hint'; pas.id = 'ts-pas'; pas.textContent = 'Pas geç';
       pas.addEventListener('click', () => bitir(0));
       $('#ts-hints').appendChild(pas);
 
-      cal(kaset.ters, 'Ters çalıyor', true).then(ok => { if (ok && !taklit) durum('Şimdi duyduğunu taklit et ya da doğrudan tahmin et.'); });
+      cal(kaset.ters, 'Ters çalıyor', true).then(ok => { if (ok && !taklit) durum('Taklit et ya da tahminini aşağıya yaz.'); });
     }
 
     function sonuc(o, kelime, puan, kaset, taklit) {
@@ -347,10 +334,10 @@
     howTo: [
       'Bir deste ve zorluk seç. Kelime ters çalar, istediğin kadar tekrar dinle.',
       'Taklit et düğmesine bas, duyduğun garip sesi aynen söyle ve Bitir düğmesine bas.',
-      'Taklidin ters çevrilip çalınır. Ne duyduğunu tahmin et.',
+      'Taklidin ters çevrilip çalınır. Doğrusunu aşağıdaki kutuya yaz, küçük yazım hataları sorun olmaz.',
       'İpucu ve yanlış tahmin puanı düşürür. Her kelime en fazla 3 puan.',
     ],
-    controls: [['Dokunma / tıklama', 'Dinle, kaydet, seç'], ['<kbd>Enter</kbd>', 'Tahmini gönder']],
+    controls: [['Dokunma / tıklama', 'Dinle, kaydet'], ['<kbd>Enter</kbd>', 'Tahmini gönder']],
     drawCover,
     mount,
   });
