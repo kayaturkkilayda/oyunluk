@@ -90,7 +90,24 @@
 .ts-code small { font-weight: 800; }
 .ts-wait { margin: auto 0; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
 .ts-list li { align-items: center; }
+.ts-list li > span small { display: block; }
 .ts-durt { min-height: 44px; min-width: 96px; padding: 6px 14px; border: 0; border-radius: 10px; background: var(--ts-tape); color: var(--ts-ink); font-weight: 800; font-size: .95rem; }
+.ts-donus:empty { display: none; }
+.ts-donus .ts-duo { width: 100%; background: var(--ts-tape); }
+.ts-mod { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ts-mod:not(:has(button)) { display: block; }
+.ts-mod button { border: 2px solid var(--ts-line); border-radius: 12px; background: none; color: inherit; padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+.ts-mod b { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.1rem; }
+.ts-mod small { font-size: .84rem; font-weight: 700; line-height: 1.35; }
+.ts-mod button[aria-pressed="true"] { background: var(--ts-paper); color: var(--ts-ink); border-color: var(--ts-paper); }
+#ts-soyle { display: flex; flex-direction: column; gap: 12px; }
+#ts-benim:empty { display: none; }
+.ts-kart { border-top: 2px solid var(--ts-line); padding-top: 12px; }
+.ts-kart header { display: flex; align-items: center; gap: 10px; }
+.ts-kart h3 { overflow-wrap: anywhere; min-width: 0; }
+.ts-kart header small { flex: 1; opacity: .85; }
+.ts-kart li { padding-left: 12px; }
+.ts-kart .ts-list li:last-child { border-bottom: 0; }
 .ts-kdurt { display: flex; justify-content: center; }
 .ts-durtme { position: absolute; z-index: 5; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); background: var(--ts-hot, #ff5a55); color: #2a0d05; border-radius: 14px; padding: 12px 20px; text-align: center; font: 800 1.15rem "Nunito", sans-serif; display: flex; flex-direction: column; overflow-wrap: anywhere; pointer-events: none; animation: ts-sars .5s ease 2; }
 .ts-durtme b { font-size: .9rem; }

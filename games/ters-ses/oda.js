@@ -1,15 +1,21 @@
 /* Ters Ses — çevrimiçi oda.
  * Mesajlar herkese açık MQTT aktarıcılarından geçer (GitHub Pages'te sunucu yok). Aktarıcı içeriği göremesin diye
  * her mesaj, oda kodundan türetilen anahtarla şifrelenir (AES-GCM); konu adı da kodun özetidir.
- * Odayı kuranın sayfası sunucudur (kural, puan, sesler onda durur) ve durumu 3 saniyede bir yeniden yollar;
- * kopup dönen oyuncu kaldığı yerden sürer. Kuran da kendi odasına sıradan bir oyuncu gibi bağlanır. */
+ * Odayı kuranın sayfası sunucudur: kural, puan ve sesler onda durur, depo.js ile yedeklenir. Durum değişince yayınlanır;
+ * 3 saniyede bir giden nabızdaki sürüm kendindekini tutmayan oyuncu durumu yeniden ister, böylece kopup dönen kaldığı
+ * yerden sürer. Kuran da kendi odasına sıradan bir oyuncu gibi bağlanır.
+ *
+ * Modlar (d.mod):
+ *  sirali: lobi -> (sor -> tahmin -> sonuc) x tur -> final
+ *  ofis:   lobi -> topla (herkes kendi zamanında kelimelerini söyler) -> karisik (hepsi karışır, herkes kendi hızında
+ *          ard arda tahmin eder) -> dokum (kelime kelime sonuçlar) */
 (function () {
   'use strict';
   const T = window.TersSes;
   const MQTT_URL = window.TS_MQTT_URL || 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
   const AKTARICI = window.TS_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
   const HARF = 'ABCDEFGHJKLMNPRSTUVYZ', KOD = 6, PARCA = 20000, EN_BUYUK = 400000;
-  const EN_COK_KISI = 12, KOPUK_MS = 20000, DURT_MS = 5000;
+  const EN_COK_KISI = 12, KOPUK_MS = 20000, DURT_MS = 5000, EN_COK_KELIME = 5;
 
   const rasgele = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => HARF[v % HARF.length]).join('');
   const kodTemizle = s => String(s || '').toLocaleUpperCase('tr').replace(/[İI]/g, '').replace(/[^A-Z]/g, '').slice(0, KOD);
@@ -72,39 +78,85 @@
     };
   }
 
+  const kelimeSayisi = (d, id) => d.liste.filter(k => k.sahip === id).length;
+  /** Ofis modunda oyuncunun daha tahmin etmediği kelimeler, karışık sırasıyla. */
+  const kalan = (d, id) => d.liste.filter(k => k.sahip !== id && !(d.yanit[id] || []).includes(k.kid));
+
   /** Oyun şu an bu oyuncuyu mu bekliyor? */
   function bekleniyor(d, o) {
     if (!o.bagli) return false;
+    if (d.faz === 'topla') return kelimeSayisi(d, o.id) < EN_COK_KELIME;
+    if (d.faz === 'karisik') return kalan(d, o.id).length > 0;
     return d.faz === 'sor' ? o.id === d.soran : d.faz === 'tahmin' ? o.id !== d.soran && !d.cevaplayan.includes(o.id) : d.faz === 'sonuc' && o.kuran;
   }
 
   // ---------- sunucu (odayı kuranın sayfasında) ----------
-  function sunucu(yayinla) {
-    const d = { v: 1, faz: 'lobi', oyuncu: [], no: 0, tur: 0, soran: null, sesId: null, cevaplayan: [], kelime: null, sonuc: null };
-    const sesler = new Map(), son = new Map(), sonSes = new Map(), sonDurt = new Map();
-    let kelime = '', cevap = [], sira = -1;
+  /** yayinla(m): herkese; yerel(m): yalnızca kuranın kendi ekranına. yedek: depo.oku() sonucu ya da null. */
+  function sunucu(kod, yayinla, yerel, yedek) {
+    const d = yedek ? yedek.d : { v: 1, mod: 'sirali', faz: 'lobi', oyuncu: [], no: 0, tur: 0, soran: null, sesId: null, cevaplayan: [], kelime: null, sonuc: null, liste: [], yanit: {}, dokum: null };
+    // oyunculara gitmeyen kısım. metinler: kid -> kelime, tahminler: kid -> [{id, yazi, yakin, sesId}]
+    const g = yedek ? yedek.g : { kelime: '', cevap: [], sira: -1, metinler: {}, tahminler: {} };
+    const sesler = new Map(yedek ? yedek.sesler.map(x => [x.id, x.ses]) : []), son = new Map(), sonSes = new Map(), sonDurt = new Map();
+    if (yedek) { d.v += 1000; d.oyuncu.forEach(o => { o.bagli = false; }); }
+    let sonYay = 0, kapali = false;
+    const sesEkle = (id, x) => { sesler.set(id, x); T.depo.sesYaz(kod, id, x); };
+    const sesTemizle = () => { sesler.clear(); sonSes.clear(); T.depo.sesSil(kod); };
     const bul = id => d.oyuncu.find(o => o.id === id);
-    const yay = () => { d.v++; yayinla({ t: 'durum', d }); };
+    const yay = () => { if (kapali) return; d.v++; sonYay = Date.now(); T.depo.durumYaz(kod, { d, g }); yayinla({ t: 'durum', d }); };
     const metin = (x, n) => String(x == null ? '' : x).trim().slice(0, n);
     const sesMi = x => typeof x === 'string' && x.length > 100 && x.length < EN_BUYUK - 1000;
 
     function siradaki() { // bağlı olan bir sonraki oyuncu sorar
-      for (let i = 1; i <= d.oyuncu.length; i++) { const o = d.oyuncu[(sira + i) % d.oyuncu.length]; if (o.bagli) { sira = (sira + i) % d.oyuncu.length; return o.id; } }
+      for (let i = 1; i <= d.oyuncu.length; i++) { const o = d.oyuncu[(g.sira + i) % d.oyuncu.length]; if (o.bagli) { g.sira = (g.sira + i) % d.oyuncu.length; return o.id; } }
       return d.oyuncu[0].id;
     }
-    function turBasla() { sesler.clear(); sonSes.clear(); cevap = []; kelime = ''; Object.assign(d, { faz: 'sor', soran: siradaki(), sesId: null, cevaplayan: [], kelime: null, sonuc: null }); yay(); }
+    function turBasla() { sesTemizle(); g.cevap = []; g.kelime = ''; Object.assign(d, { faz: 'sor', soran: siradaki(), sesId: null, cevaplayan: [], kelime: null, sonuc: null }); yay(); }
+    function sifirla(faz) {
+      sesTemizle(); Object.assign(g, { kelime: '', cevap: [], sira: -1, metinler: {}, tahminler: {} });
+      d.oyuncu.forEach(o => { o.puan = 0; });
+      Object.assign(d, { faz, no: 0, tur: 0, soran: null, sesId: null, cevaplayan: [], kelime: null, sonuc: null, liste: [], yanit: {}, dokum: null });
+    }
     function basla() {
       const n = d.oyuncu.filter(o => o.bagli).length;
+      if (d.mod === 'ofis') { sifirla('topla'); yay(); return; }
       if (n < 2) return;
-      d.oyuncu.forEach(o => { o.puan = 0; }); sira = -1;
-      d.no = 0; d.tur = n * (n === 2 ? 3 : n === 3 ? 2 : 1); turBasla();
+      sifirla('sor'); d.tur = n * (n === 2 ? 3 : n === 3 ? 2 : 1); turBasla();
     }
     function ac() {
-      T.puanla(cevap).forEach(c => { const o = bul(c.id); if (o) o.puan += c.puan; });
-      Object.assign(d, { faz: 'sonuc', kelime, sonuc: cevap }); yay();
+      T.puanla(g.cevap).forEach(c => { const o = bul(c.id); if (o) o.puan += c.puan; });
+      Object.assign(d, { faz: 'sonuc', kelime: g.kelime, sonuc: g.cevap }); yay();
+    }
+    // ---- ofis modu
+    const karisabilir = () => new Set(d.liste.map(k => k.sahip)).size >= 2;
+    function karistir() {
+      if (!karisabilir()) return;
+      for (let i = d.liste.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [d.liste[i], d.liste[j]] = [d.liste[j], d.liste[i]]; }
+      d.faz = 'karisik'; yay();
+    }
+    function dok() {
+      d.dokum = d.liste.map(k => {
+        const c = T.puanla(g.tahminler[k.kid] || []);
+        c.forEach(x => { const o = bul(x.id); if (o) o.puan += x.puan; });
+        return { kid: k.kid, sahip: k.sahip, kelime: g.metinler[k.kid], cevap: c };
+      });
+      d.faz = 'dokum'; yay();
+    }
+    function ofisAl(m, id) {
+      const kid = metin(m.kid, 8);
+      if (m.t === 'kelime' && d.faz === 'topla' && /^[A-Z]{5}$/.test(kid) && !g.metinler[kid] && kelimeSayisi(d, id) < EN_COK_KELIME && T.sade(metin(m.kelime, 40)) && sesMi(m.ses)) {
+        g.metinler[kid] = metin(m.kelime, 40); sesEkle('k' + kid, m.ses); d.liste.push({ kid, sahip: id }); yay();
+      } else if (m.t === 'sil' && d.faz === 'topla' && d.liste.some(k => k.kid === kid && k.sahip === id)) {
+        d.liste = d.liste.filter(k => k.kid !== kid); delete g.metinler[kid]; sesler.delete('k' + kid); T.depo.sesSil(kod, 'k' + kid); yay();
+      } else if (m.t === 'tahmin' && d.faz === 'karisik' && kalan(d, id).some(k => k.kid === kid)) {
+        const yazi = metin(m.yazi, 40), c = { id, yazi, yakin: T.yakinlik(yazi, g.metinler[kid]), sesId: null, puan: 0 };
+        if (sesMi(m.ses)) { c.sesId = 't' + kid + id; sesEkle(c.sesId, m.ses); }
+        (g.tahminler[kid] = g.tahminler[kid] || []).push(c); (d.yanit[id] = d.yanit[id] || []).push(kid);
+        // bağlı olmayan ama bitirmemiş biri varsa beklenir: sonradan gelip oynayabilsin, kuran isterse beklemeden bitirir
+        if (d.oyuncu.every(o => !kalan(d, o.id).length)) dok(); else yay();
+      }
     }
     function tamamMi() {
-      if (d.faz === 'tahmin' && cevap.length && d.oyuncu.every(o => o.id === d.soran || !o.bagli || d.cevaplayan.includes(o.id))) ac();
+      if (d.faz === 'tahmin' && g.cevap.length && d.oyuncu.every(o => o.id === d.soran || !o.bagli || d.cevaplayan.includes(o.id))) ac();
     }
     function al(m, kuran) {
       const id = metin(m.id, 20); if (!id) return;
@@ -122,12 +174,15 @@
       if (!o.bagli) { o.bagli = true; yay(); }
       if (m.t === 'cik') { if (d.faz === 'lobi') d.oyuncu = d.oyuncu.filter(x => x !== o); else o.bagli = false; son.delete(id); yay(); kontrol(); }
       else if (m.t === 'soru' && d.faz === 'sor' && id === d.soran && m.no === d.no && T.sade(metin(m.kelime, 40)) && sesMi(m.ses)) {
-        kelime = metin(m.kelime, 40); d.sesId = 's' + d.no + rasgele(4); sesler.set(d.sesId, m.ses); d.faz = 'tahmin'; yay();
+        g.kelime = metin(m.kelime, 40); d.sesId = 's' + d.no + rasgele(4); sesEkle(d.sesId, m.ses); d.faz = 'tahmin'; yay();
       } else if (m.t === 'cevap' && d.faz === 'tahmin' && id !== d.soran && m.no === d.no && !d.cevaplayan.includes(id)) {
-        const yazi = metin(m.yazi, 40), c = { id, yazi, yakin: T.yakinlik(yazi, kelime), sesId: null, puan: 0 };
-        if (sesMi(m.ses)) { c.sesId = 'c' + d.no + rasgele(4); sesler.set(c.sesId, m.ses); }
-        cevap.push(c); d.cevaplayan.push(id); yay(); tamamMi();
-      } else if (m.t === 'ses' && sesler.has(m.ses)) {
+        const yazi = metin(m.yazi, 40), c = { id, yazi, yakin: T.yakinlik(yazi, g.kelime), sesId: null, puan: 0 };
+        if (sesMi(m.ses)) { c.sesId = 'c' + d.no + rasgele(4); sesEkle(c.sesId, m.ses); }
+        g.cevap.push(c); d.cevaplayan.push(id); yay(); tamamMi();
+      } else if (m.t === 'kelime' || m.t === 'sil' || m.t === 'tahmin') ofisAl(m, id);
+      else if (m.t === 'durum') { if (kuran || Date.now() - sonYay > 1000) { sonYay = Date.now(); (kuran ? yerel : yayinla)({ t: 'durum', d }); } }
+      else if (m.t === 'ses' && sesler.has(m.ses)) {
+        if (kuran) { yerel({ t: 'ses', sesId: m.ses, ses: sesler.get(m.ses) }); return; }
         // aynı sesi birkaç kişi birden isterse tek yayın yeter
         if (Date.now() - (sonSes.get(m.ses) || 0) < 1500) return;
         sonSes.set(m.ses, Date.now()); yayinla({ t: 'ses', sesId: m.ses, ses: sesler.get(m.ses) });
@@ -136,33 +191,57 @@
         const h = bul(m.kime), k = id + '>' + m.kime;
         if (!h || h === o || !bekleniyor(d, h) || Date.now() - (sonDurt.get(k) || 0) < DURT_MS - 700) return; // ağ gecikmesi için pay
         sonDurt.set(k, Date.now()); yayinla({ t: 'durt', kime: h.id, ad: o.ad });
-      } else if (kuran && m.t === 'basla' && (d.faz === 'lobi' || d.faz === 'final')) basla();
+      } else if (kuran && m.t === 'basla' && ['lobi', 'final', 'dokum'].includes(d.faz)) basla();
+      else if (kuran && m.t === 'mod' && d.faz === 'lobi' && ['sirali', 'ofis'].includes(m.mod)) { d.mod = m.mod; yay(); }
+      else if (kuran && m.t === 'lobi' && (d.faz === 'final' || d.faz === 'dokum')) { sifirla('lobi'); yay(); }
+      else if (kuran && m.t === 'karistir' && d.faz === 'topla') karistir();
+      else if (kuran && m.t === 'dok' && d.faz === 'karisik') dok();
       else if (kuran && m.t === 'ac' && d.faz === 'tahmin') ac();
       else if (kuran && m.t === 'atla' && d.faz === 'sor') turBasla();
       else if (kuran && m.t === 'sonraki' && d.faz === 'sonuc') { d.no++; if (d.no >= d.tur) { d.faz = 'final'; yay(); } else turBasla(); }
     }
     function kontrol() {
-      d.oyuncu.forEach(o => { if (!o.kuran && o.bagli && Date.now() - (son.get(o.id) || 0) > KOPUK_MS) o.bagli = false; });
-      const s = bul(d.soran);
-      if (d.faz === 'sor' && s && !s.bagli) { turBasla(); return; }
-      tamamMi();
+      let degisti = false;
+      d.oyuncu.forEach(o => { if (!o.kuran && o.bagli && Date.now() - (son.get(o.id) || 0) > KOPUK_MS) { o.bagli = false; degisti = true; } });
+      const s = bul(d.soran), v = d.v;
+      if (d.faz === 'sor' && s && !s.bagli) turBasla(); else tamamMi();
+      if (degisti && d.v === v) yay();
     }
-    const z = setInterval(() => { kontrol(); yay(); }, 3000);
-    return { al, kapat() { clearInterval(z); yayinla({ t: 'kapandi' }); } };
+    const z = setInterval(() => { kontrol(); yayinla({ t: 'nabiz', v: d.v }); }, 3000);
+    return {
+      al,
+      /** sil: oda biter, yedeği silinir. Yoksa yedek kalır ve kuran sonra geri dönebilir. */
+      kapat(sil) { kapali = true; clearInterval(z); if (sil) { yayinla({ t: 'kapandi' }); T.depo.sil(kod); } },
+    };
+  }
+
+  /** Aynı oda iki sekmede birden sunucu olmasın. Bırakma işlevini, oda başka sekmede açıksa null döndürür. */
+  function kilitle(kod) {
+    if (!navigator.locks) return Promise.resolve(() => {});
+    return new Promise(coz => {
+      navigator.locks.request('ters-ses-' + kod, { ifAvailable: true }, l => { if (!l) { coz(null); return; } return new Promise(birak => coz(birak)); }).catch(() => coz(() => {}));
+    });
   }
 
   // ---------- dışa açılan ----------
   const ULASMADI = 'Bağlantı sunucusuna ulaşılamadı. İnternetini kontrol edip tekrar dene.';
 
-  /** Oda kurar: { kod, yolla(mesaj), kapat() }. Sunucudan gelen her mesaj dinle(m) ile verilir. */
-  async function kur(dinle) {
-    const kod = rasgele(KOD), s = await sifre(kod);
-    let srv = null;
-    const hatlar = (await Promise.all(AKTARICI.map(u => hat(u, s, '/k', '/o', m => { if (srv) srv.al(m, false); }).catch(() => null)))).filter(Boolean);
-    if (!hatlar.length) throw new Error(ULASMADI);
-    // kuranın kendi ekranı da mesajın kopyasını alır, sunucunun nesnesini değil
-    srv = sunucu(m => { hatlar.forEach(h => h.yolla(m)); const k = JSON.parse(JSON.stringify(m)); setTimeout(() => dinle(k), 0); });
-    return { kod, kuran: true, yolla: m => srv.al(m, true), kapat() { srv.kapat(); setTimeout(() => hatlar.forEach(h => h.kapat()), 500); } };
+  /** Oda kurar ya da eskiKod verilirse yedekteki odayı sürdürür: { kod, yolla(mesaj), kapat(sil) }. Sunucudan gelen her mesaj dinle(m) ile verilir. */
+  async function kur(dinle, eskiKod) {
+    const kod = eskiKod || rasgele(KOD), birak = await kilitle(kod);
+    if (!birak) throw new Error('Bu oda başka bir sekmede açık. O sekmeden devam et.');
+    try {
+      const yedek = eskiKod ? await T.depo.oku(kod) : null;
+      if (eskiKod && !yedek) throw new Error('Bu oda artık bulunamıyor, yeni bir oda kur.');
+      const s = await sifre(kod);
+      let srv = null;
+      const hatlar = (await Promise.all(AKTARICI.map(u => hat(u, s, '/k', '/o', m => { if (srv) srv.al(m, false); }).catch(() => null)))).filter(Boolean);
+      if (!hatlar.length) throw new Error(ULASMADI);
+      // kuranın kendi ekranı da mesajın kopyasını alır, sunucunun nesnesini değil
+      const yerel = m => { const k = JSON.parse(JSON.stringify(m)); setTimeout(() => dinle(k), 0); };
+      srv = sunucu(kod, m => { hatlar.forEach(h => h.yolla(m)); yerel(m); }, yerel, yedek);
+      return { kod, kuran: true, yolla: m => srv.al(m, true), kapat(sil) { srv.kapat(sil); birak(); setTimeout(() => hatlar.forEach(h => h.kapat()), 500); } };
+    } catch (e) { birak(); throw e; }
   }
 
   /** Odaya katılır; bütün aktarıcıları dener, odayı kuranı ilk duyduğu yol kalır. */
@@ -175,7 +254,7 @@
       const birak = h => { acik.filter(x => x !== h).forEach(x => x.kapat()); };
       const pes = e => { if (secilen || bitti) return; bitti = true; clearInterval(tekrar); clearTimeout(sure); birak(null); red(new Error(e)); };
       const tekrar = setInterval(() => acik.forEach(h => h.yolla(giris)), 1500);
-      const sure = setTimeout(() => pes(bagli ? 'Bu kodla açık bir oda bulunamadı. Kodu kontrol et.' : ULASMADI), 14000);
+      const sure = setTimeout(() => pes(bagli ? 'Oda bulunamadı. Kodu kontrol et; odayı kuran şu an sayfada değilse o dönünce tekrar dene.' : ULASMADI), 14000);
       let kalan = AKTARICI.length;
       AKTARICI.forEach(u => {
         let h = null;
@@ -196,5 +275,5 @@
     });
   }
 
-  T.oda = { kur, katil, bekleniyor, DURT_MS, kodTemizle, KOD, EN_COK_KISI, kimlik: () => rasgele(10) };
+  T.oda = { kur, katil, bekleniyor, DURT_MS, kodTemizle, KOD, EN_COK_KISI, EN_COK_KELIME, kalan, kelimeSayisi, kimlik: () => rasgele(10), kid: () => rasgele(5) };
 })();
