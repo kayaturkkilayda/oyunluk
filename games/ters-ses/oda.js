@@ -9,7 +9,7 @@
   const MQTT_URL = window.TS_MQTT_URL || 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
   const AKTARICI = window.TS_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
   const HARF = 'ABCDEFGHJKLMNPRSTUVYZ', KOD = 6, PARCA = 20000, EN_BUYUK = 400000;
-  const EN_COK_KISI = 12, KOPUK_MS = 20000;
+  const EN_COK_KISI = 12, KOPUK_MS = 20000, DURT_MS = 5000;
 
   const rasgele = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => HARF[v % HARF.length]).join('');
   const kodTemizle = s => String(s || '').toLocaleUpperCase('tr').replace(/[İI]/g, '').replace(/[^A-Z]/g, '').slice(0, KOD);
@@ -72,10 +72,16 @@
     };
   }
 
+  /** Oyun şu an bu oyuncuyu mu bekliyor? */
+  function bekleniyor(d, o) {
+    if (!o.bagli) return false;
+    return d.faz === 'sor' ? o.id === d.soran : d.faz === 'tahmin' ? o.id !== d.soran && !d.cevaplayan.includes(o.id) : d.faz === 'sonuc' && o.kuran;
+  }
+
   // ---------- sunucu (odayı kuranın sayfasında) ----------
   function sunucu(yayinla) {
     const d = { v: 1, faz: 'lobi', oyuncu: [], no: 0, tur: 0, soran: null, sesId: null, cevaplayan: [], kelime: null, sonuc: null };
-    const sesler = new Map(), son = new Map(), sonSes = new Map();
+    const sesler = new Map(), son = new Map(), sonSes = new Map(), sonDurt = new Map();
     let kelime = '', cevap = [], sira = -1;
     const bul = id => d.oyuncu.find(o => o.id === id);
     const yay = () => { d.v++; yayinla({ t: 'durum', d }); };
@@ -125,6 +131,11 @@
         // aynı sesi birkaç kişi birden isterse tek yayın yeter
         if (Date.now() - (sonSes.get(m.ses) || 0) < 1500) return;
         sonSes.set(m.ses, Date.now()); yayinla({ t: 'ses', sesId: m.ses, ses: sesler.get(m.ses) });
+      } else if (m.t === 'durt') {
+        // yalnızca gerçekten beklenen kişi dürtülür, aynı kişi aynı kişiyi 5 saniyede bir dürtebilir
+        const h = bul(m.kime), k = id + '>' + m.kime;
+        if (!h || h === o || !bekleniyor(d, h) || Date.now() - (sonDurt.get(k) || 0) < DURT_MS - 700) return; // ağ gecikmesi için pay
+        sonDurt.set(k, Date.now()); yayinla({ t: 'durt', kime: h.id, ad: o.ad });
       } else if (kuran && m.t === 'basla' && (d.faz === 'lobi' || d.faz === 'final')) basla();
       else if (kuran && m.t === 'ac' && d.faz === 'tahmin') ac();
       else if (kuran && m.t === 'atla' && d.faz === 'sor') turBasla();
@@ -185,5 +196,5 @@
     });
   }
 
-  T.oda = { kur, katil, kodTemizle, KOD, EN_COK_KISI, kimlik: () => rasgele(10) };
+  T.oda = { kur, katil, bekleniyor, DURT_MS, kodTemizle, KOD, EN_COK_KISI, kimlik: () => rasgele(10) };
 })();

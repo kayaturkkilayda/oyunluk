@@ -393,7 +393,7 @@
         const saklama = 'oyunluk.ters-ses.kimlik'; let ben = T.oda.kimlik();
         try { ben = sessionStorage.getItem(saklama) || ben; sessionStorage.setItem(saklama, ben); } catch (e) { /* depolama kapalı */ }
         const e = ekran, giris = { t: 'gir', id: ben, ad };
-        const o = { ben, d: null, ekran: '', sesler: new Map(), bekleyen: null, net: null, sonDuyulan: Date.now() };
+        const o = { ben, d: null, ekran: '', sesler: new Map(), durt: new Map(), bekleyen: null, net: null, sonDuyulan: Date.now() };
         const dinle = m => { if (oda === o) odaMesaj(m); };
         try {
           const net = kur ? await T.oda.kur(dinle) : await T.oda.katil(k, giris, m => { if (o.net) dinle(m); else o.ilk = m; });
@@ -420,6 +420,26 @@
       sesIste();
       if (!o.net.kuran && Date.now() - o.sonDuyulan > 15000) durum('Odayı kuranla bağlantı koptu, yeniden bağlanmaya çalışıyor…', true);
     }
+    const DURT_YAZI = { sor: 'Hadi, kelimeni söyle!', tahmin: 'Hadi, cevap ver!', sonuc: 'Hadi, sonraki tura geç!' };
+    function durtuldun(ad) {
+      root.querySelectorAll('.ts-durtme').forEach(x => x.remove());
+      const b = document.createElement('div');
+      b.className = 'ts-durtme'; b.setAttribute('role', 'alert');
+      b.innerHTML = `<b>👉 ${esc(ad)} dürttü</b>${DURT_YAZI[oda.d.faz] || 'Hadi!'}`;
+      root.appendChild(b); setTimeout(() => b.remove(), 3500);
+      ses.bip();
+      try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) { /* desteklenmiyor */ }
+    }
+    function durtHTML(p) {
+      const o = oda, ara = Date.now() - (o.durt.get(p.id) || 0) < T.oda.DURT_MS;
+      return `<button type="button" class="ts-durt" data-durt="${esc(p.id)}" aria-label="${esc(p.ad)} oyuncusunu dürt"${ara ? ' disabled' : ''}>${ara ? 'Dürttün' : '👉 Dürt'}</button>`;
+    }
+    function durt(id) {
+      const o = oda; if (!o) return;
+      o.durt.set(id, Date.now()); o.net.yolla({ t: 'durt', id: o.ben, kime: id });
+      odaCiz(); setTimeout(() => { if (oda === o) odaCiz(); }, T.oda.DURT_MS + 50);
+    }
+
     // sunucuda olup bizde olmayan sesi ister
     function sesIste() { const o = oda, d = o.d; [d && d.faz === 'tahmin' && d.sesId, o.istenen].forEach(id => { if (id && !o.sesler.has(id)) o.net.yolla({ t: 'ses', id: o.ben, ses: id }); }); }
 
@@ -428,6 +448,7 @@
       o.sonDuyulan = Date.now();
       if (m.t === 'kapandi') { if (!o.net.kuran) { odaKapat(); odaGiris('', 'Odayı kuran kişi odayı kapattı.'); } return; }
       if (m.t === 'ses') { if (!o.sesler.has(m.sesId)) { try { o.sesler.set(m.sesId, ses.paketAc(m.ses)); } catch (e) { return; } } odaCiz(); if (o.istenen === m.sesId) { o.istenen = null; o.istenince(); } return; }
+      if (m.t === 'durt') { if (m.kime === o.ben && o.d) durtuldun(m.ad); return; }
       if (m.t !== 'durum' || (o.d && m.d.v <= o.d.v)) return;
       o.d = m.d;
       if (!o.d.oyuncu.some(p => p.id === o.ben)) { o.net.yolla({ t: 'gir', id: o.ben, ad: kayit.ad }); return; }
@@ -449,13 +470,16 @@
       // geri: yanlışlıkla çıkmamak için iki kez basılır
       let basti = false;
       const geri = () => { if (!basti) { basti = true; const b = $('.ts-back'); b.textContent = 'Çık?'; b.setAttribute('aria-label', 'Odadan çık'); setTimeout(() => { if (b.isConnected) { basti = false; b.textContent = '←'; } }, 3000); return; } odaKapat(); menu(); };
-      const liste = isaret => d.oyuncu.map(p => `<li class="${p.bagli ? '' : 'yok'}"><span>${esc(p.ad)}${p.id === o.ben ? ' (sen)' : ''}</span><b>${p.bagli ? isaret(p) : 'Bağlı değil'}</b></li>`).join('');
+      const liste = isaret => d.oyuncu.map(p => `<li class="${p.bagli ? '' : 'yok'}"><span>${esc(p.ad)}${p.id === o.ben ? ' (sen)' : ''}</span>${p.id !== o.ben && T.oda.bekleniyor(d, p) ? durtHTML(p) : `<b>${p.bagli ? isaret(p) : 'Bağlı değil'}</b>`}</li>`).join('');
+      // yalnızca değişince yaz: 3 saniyede bir gelen durum, basılmakta olan düğmeyi silmesin
+      const listeYaz = isaret => { const u = $('#ts-kisi'), h = liste(isaret); if (u && u._h !== h) { u._h = h; u.innerHTML = h; } };
+      if (degisti) root.querySelectorAll('.ts-durtme').forEach(x => x.remove());
       const bekle = (baslik, isaret, dugme) => {
         if (degisti) {
           goster(ustu + `<div class="ts-wait"><h2 class="ts-h">${baslik}</h2><ul class="ts-list" id="ts-kisi"></ul></div>${kuran && dugme ? `<button type="button" class="ts-btn alt" id="ts-gec">${dugme[0]}</button>` : ''}<p class="ts-status" role="status"></p>`, 'ts-play');
-          bagla('.ts-back', geri); if (dugme) bagla('#ts-gec', () => o.net.yolla({ t: dugme[1], id: o.ben }));
+          bagla('.ts-back', geri); bagla('#ts-kisi', ev => { const b = ev.target.closest('[data-durt]'); if (b) durt(b.dataset.durt); }); if (dugme) bagla('#ts-gec', () => o.net.yolla({ t: dugme[1], id: o.ben }));
         }
-        $('#ts-kisi').innerHTML = liste(isaret);
+        listeYaz(isaret);
       };
 
       if (d.faz === 'lobi') {
@@ -470,7 +494,7 @@
             try { await navigator.clipboard.writeText(url); durum('Bağlantı kopyalandı, arkadaşlarına gönder.'); } catch (e) { durum(url); }
           });
         }
-        $('#ts-kisi').innerHTML = liste(p => p.kuran ? 'Kurdu' : 'Hazır');
+        listeYaz(p => p.kuran ? 'Kurdu' : 'Hazır');
         if (kuran) $('#ts-basla').disabled = d.oyuncu.filter(p => p.bagli).length < 2;
       } else if (d.faz === 'sor') {
         if (!soruyorum || gonderildi) bekle(gonderildi ? 'Kelimen gönderiliyor' : `${esc(ad(d.soran))} kelimesini söylüyor`, p => p.puan + ' puan', soruyorum ? null : ['Bu kişiyi atla', 'atla']);
@@ -481,7 +505,8 @@
         else if (!hazir) { goster(ustu + `<div class="ts-wait"><h2 class="ts-h">${esc(ad(d.soran))} söyledi, ses geliyor</h2></div><p class="ts-status" role="status"></p>`, 'ts-play'); bagla('.ts-back', geri); sesIste(); }
         else tahminEkrani(ustu, ad(o.ben), o.sesler.get(d.sesId), geri, (yazi, t) => { o.bekleyen = { t: 'cevap', id: o.ben, no: d.no, yazi, ses: t ? ses.paketle(t.duz) : null }; o.net.yolla(o.bekleyen); odaCiz(); });
       } else if (d.faz === 'sonuc') {
-        if (!degisti) return;
+        const kurucu = d.oyuncu.find(p => p.kuran), kd = $('#ts-kdurt');
+        if (!degisti) { if (kd) kd.innerHTML = durtHTML(kurucu); return; }
         // ses bizde yoksa isteyip gelince çalar
         const calSes = (id, yon, yazi) => { const f = () => cal(o.sesler.get(id)[yon], yazi, false); if (o.sesler.has(id)) { f(); return; } durum('Ses geliyor…'); const e = ekran; o.istenen = id; o.istenince = () => { if (e === ekran) f(); }; sesIste(); };
         const son = d.no === d.tur - 1;
@@ -492,6 +517,11 @@
           duz: () => calSes(d.sesId, 'duz', 'Doğrusu çalıyor'),
           sonraki: kuran && (son ? 'Sonucu gör' : 'Sonraki tur'), ilerle: () => o.net.yolla({ t: 'sonraki', id: o.ben }),
         });
+        if (!kuran && kurucu) {
+          const k = document.createElement('div'); k.id = 'ts-kdurt'; k.className = 'ts-kdurt'; k.innerHTML = durtHTML(kurucu);
+          k.addEventListener('click', ev => { if (ev.target.closest('[data-durt]')) durt(kurucu.id); });
+          $('.ts-note').after(k);
+        }
       } else if (d.faz === 'final' && degisti) {
         o.sesler.clear();
         finalEkrani(d.oyuncu.map(p => [p.ad, p.puan]), kuran && (() => o.net.yolla({ t: 'basla', id: o.ben })), () => { odaKapat(); menu(); });
@@ -502,7 +532,7 @@
     const davet = T.davetKullanildi ? '' : T.oda.kodTemizle(new URLSearchParams(location.search).get('oda'));
     T.davetKullanildi = true;
     if (davet) odaGiris(davet); else menu();
-    return { destroy() { if (olu) return; olu = true; ekran++; odaKapat(); ses.kapat(); el.remove(); } };
+    return { destroy() { if (olu) return; olu = true; ekran++; odaKapat(); ses.kapat(); root.querySelectorAll('.ts-durtme').forEach(x => x.remove()); el.remove(); } };
   }
 
   function drawCover(cv) {
