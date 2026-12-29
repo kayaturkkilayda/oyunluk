@@ -89,6 +89,12 @@
 .ts-code strong { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 2.6rem; line-height: 1.1; letter-spacing: .12em; margin-right: -.12em; }
 .ts-code small { font-weight: 800; }
 .ts-wait { margin: auto 0; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+.ts-list li { align-items: center; }
+.ts-durt { min-height: 44px; min-width: 96px; padding: 6px 14px; border: 0; border-radius: 10px; background: var(--ts-tape); color: var(--ts-ink); font-weight: 800; font-size: .95rem; }
+.ts-kdurt { display: flex; justify-content: center; }
+.ts-durtme { position: absolute; z-index: 5; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); background: var(--ts-hot, #ff5a55); color: #2a0d05; border-radius: 14px; padding: 12px 20px; text-align: center; font: 800 1.15rem "Nunito", sans-serif; display: flex; flex-direction: column; overflow-wrap: anywhere; pointer-events: none; animation: ts-sars .5s ease 2; }
+.ts-durtme b { font-size: .9rem; }
+@keyframes ts-sars { 20%, 60% { transform: translateX(calc(-50% - 8px)) rotate(-1.5deg); } 40%, 80% { transform: translateX(calc(-50% + 8px)) rotate(1.5deg); } }
 .ts-list li.yok { opacity: .55; }
 .ts-status { overflow-wrap: anywhere; }
 @media (max-width: 480px) { .ts-screen { padding: 12px; gap: 12px; } .ts-level { padding: 11px; } .ts-level small { font-size: .78rem; } }

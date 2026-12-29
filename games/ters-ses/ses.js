@@ -137,9 +137,19 @@
       return ben;
     }
 
+    /** Dürtme uyarısı: iki kısa bip. Kayıt sürerken ya da ses çalarken susar. */
+    function bip() {
+      if (kayit || calan || !ctx || ctx.state !== 'running') return;
+      [0, 0.16].forEach((t, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), b = ctx.currentTime + t;
+        o.frequency.value = i ? 880 : 660; g.gain.setValueAtTime(0.18, b); g.gain.exponentialRampToValueAtTime(0.001, b + 0.14);
+        o.connect(g); g.connect(ctx.destination); o.start(b); o.stop(b + 0.15);
+      });
+    }
+
     function iptal() { dur(); if (kayit) { kayit.iptal = true; kayit.dur(); } }
     function kapat() { bitti = true; iptal(); if (ctx) ctx.close().catch(() => {}); }
 
-    return { ac, paketle, paketAc, yukle, cal, dur, kaydet, iptal, kapat };
+    return { ac, paketle, paketAc, yukle, cal, dur, kaydet, bip, iptal, kapat };
   };
 })();
