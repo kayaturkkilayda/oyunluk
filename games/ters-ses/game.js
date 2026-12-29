@@ -144,11 +144,12 @@
         <p class="ts-lead">Ters çalan kelimeyi dinle, duyduğunu taklit et. Taklidin düz çalınca doğrusu ortaya çıkar.</p>
         <div class="ts-decks" role="group" aria-label="Deste">${T.DESTELER.map(x => `<button type="button" class="ts-deck" data-d="${x.id}" aria-pressed="${x === d}"><i>${x.emoji}</i>${esc(x.ad)}</button>`).join('')}</div>
         <div class="ts-levels">${T.SEVIYELER.map(s => { const en = kayit.en[d.id + '.' + s] || 0; return `<button type="button" class="ts-level" data-s="${s}"><b>${SEV[s][0]}</b><small>${SEV[s][1]}</small>${yildizHTML(yildiz(en))}<small>${en ? `En iyi ${en}/${EN_COK}` : `${TUR} tur`}</small></button>`; }).join('')}</div>
-        <button type="button" class="ts-duo"><b>Kendi kelimeni sor</b><small>Arkadaşlarınla: çevrimiçi oda kurun ya da aynı telefonda oynayın</small></button>
+        <div class="ts-donus"></div>
+        <button type="button" class="ts-duo" id="ts-grup"><b>Kendi kelimeni sor</b><small>Arkadaşlarınla: çevrimiçi oda kurun ya da aynı telefonda oynayın</small></button>
         <p class="ts-note">Tek kişilik oyunda kayıtların yalnızca bu sayfada durur.</p>`, 'ts-menu');
       el.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { kayit.deste = b.dataset.d; sakla(); menu(); $(`[data-d="${kayit.deste}"]`).focus(); }));
       el.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { ses.ac(); basla(d, b.dataset.s); }));
-      bagla('.ts-duo', () => odaGiris());
+      bagla('#ts-grup', () => odaGiris()); donusGoster();
     }
 
     // ---------- tek kişilik ----------
@@ -353,24 +354,44 @@
       x.duz();
     }
 
-    function finalEkrani(puanlar, yine, geri) {
+    function finalEkrani(puanlar, yine, geri, lobi) {
       const en = Math.max(...puanlar.map(p => p[1])), birinci = puanlar.filter(p => p[1] === en).map(p => p[0]);
       goster(`<h2 class="ts-h">${birinci.length > 1 ? 'Berabere' : `${esc(birinci[0])} kazandı`}</h2>
         ${birinci.length > 1 ? `<p class="ts-lead">${birinci.map(esc).join(', ')}</p>` : ''}
         <ul class="ts-list">${puanlar.slice().sort((x, y) => y[1] - x[1]).map(([a, p]) => `<li><span>${esc(a)}</span><b>${p}</b></li>`).join('')}</ul>
         ${yine ? '' : '<p class="ts-note">Odayı kuran yeni oyun başlatabilir.</p>'}
-        <div class="ts-row">${yine ? '<button type="button" class="ts-btn" id="ts-yine">Rövanş</button>' : ''}<button type="button" class="ts-btn alt" id="ts-menu">Menü</button></div>`, 'ts-final');
-      bagla('#ts-yine', yine); bagla('#ts-menu', geri);
+        <div class="ts-row">${yine ? '<button type="button" class="ts-btn" id="ts-yine">Rövanş</button>' : ''}${lobi ? '<button type="button" class="ts-btn alt" id="ts-lobi">Modu değiştir</button>' : ''}<button type="button" class="ts-btn alt" id="ts-menu">Menü</button></div>`, 'ts-final');
+      bagla('#ts-yine', yine); bagla('#ts-lobi', lobi); bagla('#ts-menu', geri);
     }
     const grupFinal = o => finalEkrani(o.ad.map((a, i) => [a, o.puan[i]]), () => grupBasla(o.ad), menu);
 
     // ---------- çevrimiçi oda ----------
     let oda = null; // { net, ben, d: son durum, ekran: açık ekranın anahtarı, sesler, gonderilen }
-    function odaKapat() { if (!oda) return; const o = oda; oda = null; clearInterval(o.nabiz); document.removeEventListener('visibilitychange', o.gorunur); if (o.net) o.net.kapat(); }
+    function odaKapat(sil) { if (!oda) return; const o = oda; oda = null; clearInterval(o.nabiz); document.removeEventListener('visibilitychange', o.gorunur); if (o.net) o.net.kapat(sil); }
+
+    // Bu tarayıcının girdiği odalar: aynı odaya sonra dönünce aynı oyuncu olsun, kendi kelimelerini görsün
+    const ODA_KEY = 'oyunluk.ters-ses.odalar';
+    function odaKaydi(kod, degis) {
+      const h = api.store.get(ODA_KEY, {});
+      Object.keys(h).forEach(k => { if (Date.now() - h[k].t > 48 * 3600e3) delete h[k]; });
+      const k = h[kod] || { id: T.oda.kimlik(), kelime: {} };
+      if (degis) degis(k);
+      k.t = Date.now(); h[kod] = k; api.store.set(ODA_KEY, h);
+      return k;
+    }
+    /** Kurduğu oda duruyorsa ekrandaki .ts-donus alanına dönüş düğmesi koyar. */
+    async function donusGoster() {
+      const e = ekran, o = await T.depo.sonOda();
+      const y = $('.ts-donus');
+      if (!o || olu || e !== ekran || !y) return;
+      y.innerHTML = `<button type="button" class="ts-duo"><b>Odana dön: ${esc(o.kod)}</b><small>Kurduğun oda bu cihazda duruyor</small></button>`;
+      bagla('.ts-donus button', () => odayaGir({ kod: o.kod, kur: true }));
+    }
 
     function odaGiris(kod = '', hata = '') {
       goster(ust('Kendi kelimeni sor', '') + `
         <p class="ts-lead">Biri istediği ismi söyler, diğerleri tersini taklit edip tahminini yazar. Doğru bilen 2, kimse bilemezse en yakın yazan 1 puan alır.</p>
+        <div class="ts-donus"></div>
         <form class="ts-names" id="ts-online"><h3 class="ts-h3">Herkes kendi telefonundan</h3>
           <label>Adın<input type="text" id="ts-ad" maxlength="14" autocomplete="off" value="${esc(kayit.ad || '')}" placeholder="Odada görünecek ad"></label>
           ${kod ? '' : '<button type="button" class="ts-btn big" id="ts-kur">Oda kur</button>'}
@@ -378,49 +399,52 @@
           <button type="submit" class="ts-btn ${kod ? 'big' : 'alt'}">Odaya katıl</button>
           <p class="ts-status ts-odadurum" role="status"></p></form>
         <button type="button" class="ts-duo" id="ts-ayni"><b>Aynı telefonda</b><small>2-${EN_COK_KISI} kişi, telefonu elden ele verirsiniz</small></button>
-        <p class="ts-note">Çevrimiçi odada söylediklerini odadaki oyuncular duyar. Kodu yalnızca arkadaşlarınla paylaş. Kayıtlar saklanmaz.</p>`, 'ts-play');
+        <p class="ts-note">Çevrimiçi odada söylediklerini odadaki oyuncular duyar. Kodu yalnızca arkadaşlarınla paylaş. Kayıtlar oda bitene kadar odayı kuranın tarayıcısında durur.</p>`, 'ts-play');
       bagla('.ts-back', menu); bagla('#ts-ayni', grupGiris);
-      const yaz = (t, h) => durum(t, h);
-      if (hata) yaz(hata, true);
-      const ac = async kur => {
+      if (hata) durum(hata, true);
+      donusGoster();
+      const ac = kur => {
         const ad = $('#ts-ad').value.trim(), k = T.oda.kodTemizle($('#ts-kod').value);
-        if (!ad) { yaz('Önce adını yaz.', true); $('#ts-ad').focus(); return; }
-        if (!kur && k.length !== T.oda.KOD) { yaz(`Oda kodu ${T.oda.KOD} harf olmalı.`, true); $('#ts-kod').focus(); return; }
-        kayit.ad = ad; sakla(); ses.ac();
-        el.querySelectorAll('#ts-online button').forEach(b => { b.disabled = true; });
-        yaz(kur ? 'Oda kuruluyor…' : 'Odaya bağlanıyor…');
-        // sayfa yenilenirse aynı oyuncu olarak dönebilsin
-        const saklama = 'oyunluk.ters-ses.kimlik'; let ben = T.oda.kimlik();
-        try { ben = sessionStorage.getItem(saklama) || ben; sessionStorage.setItem(saklama, ben); } catch (e) { /* depolama kapalı */ }
-        const e = ekran, giris = { t: 'gir', id: ben, ad };
-        const o = { ben, d: null, ekran: '', sesler: new Map(), durt: new Map(), bekleyen: null, net: null, sonDuyulan: Date.now() };
-        const dinle = m => { if (oda === o) odaMesaj(m); };
-        try {
-          const net = kur ? await T.oda.kur(dinle) : await T.oda.katil(k, giris, m => { if (o.net) dinle(m); else o.ilk = m; });
-          if (olu || e !== ekran) { net.kapat(); return; }
-          o.net = net; oda = o;
-          o.gorunur = () => { if (!document.hidden) net.yolla({ t: 'nabiz', id: ben }); };
-          document.addEventListener('visibilitychange', o.gorunur);
-          o.nabiz = setInterval(odaNabiz, 4000);
-          if (kur) net.yolla(giris); else if (o.ilk) odaMesaj(o.ilk);
-        } catch (err) {
-          if (olu || e !== ekran) return;
-          el.querySelectorAll('#ts-online button').forEach(b => { b.disabled = false; });
-          yaz(err.message, true);
-        }
+        if (!ad) { durum('Önce adını yaz.', true); $('#ts-ad').focus(); return; }
+        if (!kur && k.length !== T.oda.KOD) { durum(`Oda kodu ${T.oda.KOD} harf olmalı.`, true); $('#ts-kod').focus(); return; }
+        kayit.ad = ad; sakla();
+        odayaGir({ kod: kur ? '' : k, kur });
       };
       bagla('#ts-kur', () => ac(true));
       $('#ts-online').addEventListener('submit', ev => { ev.preventDefault(); ac(false); });
+    }
+
+    /** kur + kod: kurduğu odayı sürdürür; yalnız kur: yeni oda; yalnız kod: odaya katılır (oda kendisininse sürdürür). */
+    async function odayaGir({ kod, kur }) {
+      ses.ac();
+      goster(ust('Kendi kelimeni sor', '') + `<div class="ts-wait"><h2 class="ts-h">${kur && !kod ? 'Oda kuruluyor' : 'Odaya bağlanıyor'}</h2></div><p class="ts-status" role="status"></p>`, 'ts-play');
+      const e = ekran;
+      bagla('.ts-back', () => odaGiris());
+      const o = { ben: '', d: null, ekran: '', sesler: new Map(), durt: new Map(), giden: new Map(), bekleyen: null, net: null, sonDuyulan: Date.now() };
+      const dinle = m => { if (oda === o) odaMesaj(m); };
+      try {
+        const benim = kod && (kur || !!(await T.depo.oku(kod)));
+        let net;
+        if (kur || benim) { net = await T.oda.kur(dinle, kod); o.ben = odaKaydi(net.kod).id; }
+        else { o.ben = odaKaydi(kod).id; net = await T.oda.katil(kod, { t: 'gir', id: o.ben, ad: kayit.ad }, m => { if (o.net) dinle(m); else o.ilk = m; }); }
+        if (olu || e !== ekran) { net.kapat(false); return; }
+        o.net = net; oda = o;
+        o.gorunur = () => { if (!document.hidden) net.yolla({ t: 'nabiz', id: o.ben }); };
+        document.addEventListener('visibilitychange', o.gorunur);
+        o.nabiz = setInterval(odaNabiz, 4000);
+        if (net.kuran) net.yolla({ t: 'gir', id: o.ben, ad: kayit.ad }); else if (o.ilk) odaMesaj(o.ilk);
+      } catch (err) { if (!olu && e === ekran) odaGiris(kur ? '' : kod, err.message); }
     }
 
     function odaNabiz() {
       const o = oda;
       o.net.yolla({ t: 'nabiz', id: o.ben });
       if (o.bekleyen) o.net.yolla(o.bekleyen); // sunucu almadıysa cevabı yeniden yolla
+      o.giden.forEach(m => o.net.yolla(m));
       sesIste();
-      if (!o.net.kuran && Date.now() - o.sonDuyulan > 15000) durum('Odayı kuranla bağlantı koptu, yeniden bağlanmaya çalışıyor…', true);
+      if (!o.net.kuran && Date.now() - o.sonDuyulan > 15000) { o.koptu = true; durum('Odayı kuranla bağlantı koptu, o dönünce oyun kaldığı yerden sürer.', true); }
     }
-    const DURT_YAZI = { sor: 'Hadi, kelimeni söyle!', tahmin: 'Hadi, cevap ver!', sonuc: 'Hadi, sonraki tura geç!' };
+    const DURT_YAZI = { sor: 'Hadi, kelimeni söyle!', tahmin: 'Hadi, cevap ver!', sonuc: 'Hadi, sonraki tura geç!', topla: 'Hadi, kelimelerini söyle!', karisik: 'Hadi, tahminlerini bitir!' };
     function durtuldun(ad) {
       root.querySelectorAll('.ts-durtme').forEach(x => x.remove());
       const b = document.createElement('div');
@@ -440,19 +464,31 @@
       odaCiz(); setTimeout(() => { if (oda === o) odaCiz(); }, T.oda.DURT_MS + 50);
     }
 
+    // ofis modunda sırada bekleyen kelimeler (yolladığım ama daha onaylanmamış tahminler hariç)
+    const siradakiler = () => T.oda.kalan(oda.d, oda.ben).filter(k => !oda.giden.has(k.kid));
     // sunucuda olup bizde olmayan sesi ister
-    function sesIste() { const o = oda, d = o.d; [d && d.faz === 'tahmin' && d.sesId, o.istenen].forEach(id => { if (id && !o.sesler.has(id)) o.net.yolla({ t: 'ses', id: o.ben, ses: id }); }); }
+    function sesIste() { const o = oda, d = o.d; [d && d.faz === 'tahmin' && d.sesId, ...(d && d.faz === 'karisik' ? siradakiler().slice(0, 2).map(k => 'k' + k.kid) : []), o.istenen].forEach(id => { if (id && !o.sesler.has(id)) o.net.yolla({ t: 'ses', id: o.ben, ses: id }); }); }
 
     function odaMesaj(m) {
       const o = oda;
       o.sonDuyulan = Date.now();
-      if (m.t === 'kapandi') { if (!o.net.kuran) { odaKapat(); odaGiris('', 'Odayı kuran kişi odayı kapattı.'); } return; }
+      if (o.koptu) { o.koptu = false; durum(''); }
+      if (m.t === 'nabiz') { if (!o.d || m.v !== o.d.v) o.net.yolla({ t: 'durum', id: o.ben }); return; }
+      if (m.t === 'kapandi') {
+        // sonuçlara bakanlar ekrandan atılmasın
+        if (o.d && ['final', 'dokum'].includes(o.d.faz)) { o.bitti = true; clearInterval(o.nabiz); return; }
+        if (!o.net.kuran) { odaKapat(true); odaGiris('', 'Odayı kuran kişi odayı kapattı.'); } return; }
       if (m.t === 'ses') { if (!o.sesler.has(m.sesId)) { try { o.sesler.set(m.sesId, ses.paketAc(m.ses)); } catch (e) { return; } } odaCiz(); if (o.istenen === m.sesId) { o.istenen = null; o.istenince(); } return; }
       if (m.t === 'durt') { if (m.kime === o.ben && o.d) durtuldun(m.ad); return; }
       if (m.t !== 'durum' || (o.d && m.d.v <= o.d.v)) return;
       o.d = m.d;
       if (!o.d.oyuncu.some(p => p.id === o.ben)) { o.net.yolla({ t: 'gir', id: o.ben, ad: kayit.ad }); return; }
       if (o.bekleyen && !(o.bekleyen.no === o.d.no && ((o.bekleyen.t === 'soru' && o.d.faz === 'sor' && o.d.soran === o.ben) || (o.bekleyen.t === 'cevap' && o.d.faz === 'tahmin' && !o.d.cevaplayan.includes(o.ben))))) o.bekleyen = null;
+      // sunucuya ulaşan ya da artık geçersiz kelime ve tahminleri yollamayı bırak
+      o.giden.forEach((x, kid) => {
+        const var_ = o.d.liste.some(k => k.kid === kid);
+        if (x.t === 'kelime' ? o.d.faz !== 'topla' || var_ : x.t === 'sil' ? o.d.faz !== 'topla' || !var_ : o.d.faz !== 'karisik' || (o.d.yanit[o.ben] || []).includes(kid)) o.giden.delete(kid);
+      });
       odaCiz();
     }
 
@@ -462,15 +498,18 @@
       const kuran = o.net.kuran, soruyorum = d.soran === o.ben;
       const cevapladim = d.cevaplayan.includes(o.ben) || (o.bekleyen && o.bekleyen.t === 'cevap');
       const hazir = d.sesId && o.sesler.has(d.sesId);
-      const tur = `Tur ${d.no + 1}/${d.tur}`, ustu = ust(tur, `Oda ${o.net.kod}`);
+      const tur = d.mod === 'ofis' ? 'Ofis Ortamı' : `Tur ${d.no + 1}/${d.tur}`, ustu = ust(tur, `Oda ${o.net.kod}`);
       const benimTahmin = d.faz === 'tahmin' && !soruyorum && !cevapladim;
       const gonderildi = d.faz === 'sor' && soruyorum && !!o.bekleyen;
-      const yeni = [d.faz, d.no, d.soran, d.faz === 'tahmin' && !benimTahmin, benimTahmin && !!hazir, gonderildi].join('|');
+      const simdiki = d.faz === 'karisik' ? siradakiler()[0] : null, simdikiHazir = simdiki && o.sesler.has('k' + simdiki.kid);
+      const yeni = [d.faz, d.mod, simdiki && simdiki.kid, !!simdikiHazir, d.no, d.soran, d.faz === 'tahmin' && !benimTahmin, benimTahmin && !!hazir, gonderildi].join('|');
       const degisti = o.ekran !== yeni; o.ekran = yeni;
       // geri: yanlışlıkla çıkmamak için iki kez basılır
       let basti = false;
-      const geri = () => { if (!basti) { basti = true; const b = $('.ts-back'); b.textContent = 'Çık?'; b.setAttribute('aria-label', 'Odadan çık'); setTimeout(() => { if (b.isConnected) { basti = false; b.textContent = '←'; } }, 3000); return; } odaKapat(); menu(); };
-      const liste = isaret => d.oyuncu.map(p => `<li class="${p.bagli ? '' : 'yok'}"><span>${esc(p.ad)}${p.id === o.ben ? ' (sen)' : ''}</span>${p.id !== o.ben && T.oda.bekleniyor(d, p) ? durtHTML(p) : `<b>${p.bagli ? isaret(p) : 'Bağlı değil'}</b>`}</li>`).join('');
+      const geri = () => { if (!basti) { basti = true; const b = $('.ts-back'); b.textContent = 'Çık?'; b.setAttribute('aria-label', 'Odadan çık'); setTimeout(() => { if (b.isConnected) { basti = false; b.textContent = '←'; } }, 3000); return; } cik(); };
+      // ofis oyunu saatlerce sürebilir: kuran çıkınca oda silinmez, sonra dönebilir
+      const cik = () => { odaKapat(!['topla', 'karisik'].includes(oda.d.faz)); menu(); };
+      const liste = isaret => d.oyuncu.map(p => `<li class="${p.bagli ? '' : 'yok'}"><span>${esc(p.ad)}${p.id === o.ben ? ' (sen)' : ''}${p.id !== o.ben && d.mod === 'ofis' && T.oda.bekleniyor(d, p) ? `<small>${isaret(p)}</small>` : ''}</span>${p.id !== o.ben && T.oda.bekleniyor(d, p) ? durtHTML(p) : `<b>${p.bagli ? isaret(p) : d.mod === 'ofis' && d.faz !== 'lobi' ? `${isaret(p)}, bağlı değil` : 'Bağlı değil'}</b>`}</li>`).join('');
       // yalnızca değişince yaz: 3 saniyede bir gelen durum, basılmakta olan düğmeyi silmesin
       const listeYaz = isaret => { const u = $('#ts-kisi'), h = liste(isaret); if (u && u._h !== h) { u._h = h; u.innerHTML = h; } };
       if (degisti) root.querySelectorAll('.ts-durtme').forEach(x => x.remove());
@@ -486,8 +525,9 @@
         if (degisti) {
           goster(ust('Oda', '') + `<div class="ts-code"><small>Oda kodu</small><strong>${esc(o.net.kod)}</strong></div>
             <button type="button" class="ts-btn" id="ts-link">Davet bağlantısını kopyala</button>
+            <div class="ts-mod" id="ts-mod"></div>
             <ul class="ts-list ts-answers" id="ts-kisi"></ul>
-            ${kuran ? '<button type="button" class="ts-btn big" id="ts-basla">Başlat</button><p class="ts-note">En az 2 kişi gerekir. Oyun bitene kadar bu sayfayı kapatma, oda senin sayfanda çalışıyor.</p>' : '<p class="ts-say">Herkes gelince odayı kuran oyunu başlatacak.</p>'}<p class="ts-status" role="status"></p>`, 'ts-play');
+            ${kuran ? '<button type="button" class="ts-btn big" id="ts-basla">Başlat</button><p class="ts-note">Oda senin sayfanda çalışıyor: sen sayfadayken diğerleri katılıp oynayabilir. Sayfa kapanırsa bu cihazdan "Odana dön" ile sürdürebilirsin.</p>' : '<p class="ts-say">Herkes gelince odayı kuran oyunu başlatacak.</p>'}<p class="ts-status" role="status"></p>`, 'ts-play');
           bagla('.ts-back', geri); bagla('#ts-basla', () => o.net.yolla({ t: 'basla', id: o.ben }));
           bagla('#ts-link', async () => {
             const url = `${location.origin}${location.pathname}?oda=${o.net.kod}#oyun-ters-ses`;
@@ -495,7 +535,24 @@
           });
         }
         listeYaz(p => p.kuran ? 'Kurdu' : 'Hazır');
-        if (kuran) $('#ts-basla').disabled = d.oyuncu.filter(p => p.bagli).length < 2;
+        const MOD = { sirali: ['Sırayla', 'Biri söyler, herkes o kelimeyi çözer. En az 2 kişi.'], ofis: ['Ofis Ortamı', `Herkes ${T.oda.EN_COK_KELIME} kelimeye kadar kendi zamanında söyler, hepsi karışır, sonra ard arda tahmin edersiniz.`] };
+        const mh = kuran ? Object.keys(MOD).map(k => `<button type="button" data-mod="${k}" aria-pressed="${d.mod === k}"><b>${MOD[k][0]}</b><small>${MOD[k][1]}</small></button>`).join('') : `<p class="ts-say"><b>${MOD[d.mod][0]}:</b> ${MOD[d.mod][1]}</p>`;
+        const mu = $('#ts-mod');
+        if (mu._h !== mh) { mu._h = mh; mu.innerHTML = mh; mu.querySelectorAll('[data-mod]').forEach(b => b.addEventListener('click', () => o.net.yolla({ t: 'mod', id: o.ben, mod: b.dataset.mod }))); }
+        if (kuran) $('#ts-basla').disabled = d.mod !== 'ofis' && d.oyuncu.filter(p => p.bagli).length < 2;
+      } else if (d.faz === 'topla') {
+        toplaCiz(degisti, geri, listeYaz);
+      } else if (d.faz === 'karisik') {
+        const toplam = d.liste.filter(k => k.sahip !== o.ben).length, bitti = id => T.oda.kalan(d, id).length === 0;
+        if (!simdiki) bekle('Hepsini tahmin ettin', p => bitti(p.id) ? 'Bitirdi' : `${T.oda.kalan(d, p.id).length} kaldı`, ['Beklemeden sonuçları aç', 'dok']);
+        else if (degisti) {
+          const u = ust(`Kelime ${toplam - siradakiler().length + 1}/${toplam}`, `Oda ${o.net.kod}`);
+          if (!simdikiHazir) { goster(u + '<div class="ts-wait"><h2 class="ts-h">Sıradaki ses geliyor</h2></div><p class="ts-status" role="status"></p>', 'ts-play'); bagla('.ts-back', geri); }
+          else tahminEkrani(u, ad(o.ben), o.sesler.get('k' + simdiki.kid), geri, (yazi, t) => { const m = { t: 'tahmin', id: o.ben, kid: simdiki.kid, yazi, ses: t ? ses.paketle(t.duz) : null }; o.giden.set(simdiki.kid, m); o.net.yolla(m); odaCiz(); });
+          sesIste(); // bunu ve sıradakini şimdiden iste
+        }
+      } else if (d.faz === 'dokum') {
+        if (degisti) dokumCiz(ad, geri);
       } else if (d.faz === 'sor') {
         if (!soruyorum || gonderildi) bekle(gonderildi ? 'Kelimen gönderiliyor' : `${esc(ad(d.soran))} kelimesini söylüyor`, p => p.puan + ' puan', soruyorum ? null : ['Bu kişiyi atla', 'atla']);
         else if (degisti) sorEkrani(ustu, ad(o.ben), geri, (kelime, g) => { o.bekleyen = { t: 'soru', id: o.ben, no: d.no, kelime, ses: ses.paketle(g.duz) }; o.net.yolla(o.bekleyen); odaCiz(); });
@@ -507,14 +564,12 @@
       } else if (d.faz === 'sonuc') {
         const kurucu = d.oyuncu.find(p => p.kuran), kd = $('#ts-kdurt');
         if (!degisti) { if (kd) kd.innerHTML = durtHTML(kurucu); return; }
-        // ses bizde yoksa isteyip gelince çalar
-        const calSes = (id, yon, yazi) => { const f = () => cal(o.sesler.get(id)[yon], yazi, false); if (o.sesler.has(id)) { f(); return; } durum('Ses geliyor…'); const e = ekran; o.istenen = id; o.istenince = () => { if (e === ekran) f(); }; sesIste(); };
         const son = d.no === d.tur - 1;
         sonucEkrani(ustu, {
           soran: ad(d.soran), kelime: d.kelime, geri,
-          cevap: d.sonuc.map(c => ({ ad: ad(c.id), yazi: c.yazi, yakin: c.yakin, puan: c.puan, cal: c.sesId && (() => calSes(c.sesId, 'ters', `${ad(c.id)} böyle söyledi`)) })),
+          cevap: d.sonuc.map(c => ({ ad: ad(c.id), yazi: c.yazi, yakin: c.yakin, puan: c.puan, cal: c.sesId && (() => odaSesCal(c.sesId, 'ters', `${ad(c.id)} böyle söyledi`)) })),
           puanlar: d.oyuncu.map(p => [p.ad, p.puan]),
-          duz: () => calSes(d.sesId, 'duz', 'Doğrusu çalıyor'),
+          duz: () => odaSesCal(d.sesId, 'duz', 'Doğrusu çalıyor'),
           sonraki: kuran && (son ? 'Sonucu gör' : 'Sonraki tur'), ilerle: () => o.net.yolla({ t: 'sonraki', id: o.ben }),
         });
         if (!kuran && kurucu) {
@@ -524,15 +579,86 @@
         }
       } else if (d.faz === 'final' && degisti) {
         o.sesler.clear();
-        finalEkrani(d.oyuncu.map(p => [p.ad, p.puan]), kuran && (() => o.net.yolla({ t: 'basla', id: o.ben })), () => { odaKapat(); menu(); });
+        finalEkrani(d.oyuncu.map(p => [p.ad, p.puan]), kuran && (() => o.net.yolla({ t: 'basla', id: o.ben })), () => { odaKapat(true); menu(); }, kuran && (() => o.net.yolla({ t: 'lobi', id: o.ben })));
       }
+    }
+
+    /** Odadaki sesi çalar; bizde yoksa isteyip gelince çalar. yon: 'duz' | 'ters' */
+    function odaSesCal(id, yon, yazi) {
+      const o = oda, f = () => cal(o.sesler.get(id)[yon], yazi, yon === 'ters' && id[0] === 'k');
+      if (o.sesler.has(id)) { f(); return; }
+      if (o.bitti) { durum('Odayı kuran çıktı, bu ses artık açılamıyor.', true); return; }
+      durum('Ses geliyor…'); const e = ekran;
+      o.istenen = id; o.istenince = () => { if (e === ekran) f(); }; sesIste();
+    }
+
+    // ---- ofis modu ekranları
+    function toplaCiz(degisti, geri, listeYaz) {
+      const o = oda, d = o.d, kuran = o.net.kuran, EN = T.oda.EN_COK_KELIME;
+      const metin = kid => odaKaydi(o.net.kod).kelime[kid] || 'Kelimen';
+      const bekleyenler = [...o.giden.values()].filter(m => m.t === 'kelime' && !d.liste.some(k => k.kid === m.kid));
+      const benim = [...d.liste.filter(k => k.sahip === o.ben && !(o.giden.get(k.kid) || {}).kelime && !(o.giden.has(k.kid) && o.giden.get(k.kid).t === 'sil')).map(k => [k.kid, true]), ...bekleyenler.map(m => [m.kid, false])];
+      if (degisti) {
+        let gizli = null;
+        goster(ust('Ofis Ortamı', `Oda ${o.net.kod}`) + kasetHTML('🤫 Kelimelerin <span id="ts-kac"></span>') + `
+          <div id="ts-soyle"><p class="ts-say">${EN} kelimeye kadar söyle, acelesi yok. Herkes bitirince hepsi karışacak.</p>
+          <button type="button" class="ts-btn rec big" id="ts-rec"><i>●</i> Kelime söyle</button>
+          <form class="ts-names" id="ts-tamam" hidden>
+            <label>Söylediğin kelimeyi yaz<input type="text" id="ts-kelime" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Tahminler bununla karşılaştırılır"></label>
+            <div class="ts-row"><button type="button" class="ts-btn alt" data-ses id="ts-dinle">Tersini dinle</button><button type="submit" class="ts-btn" data-ses>Ekle</button></div>
+          </form></div>
+          <ul class="ts-list ts-answers" id="ts-benim"></ul>
+          <h3 class="ts-h3">Oyuncular</h3><ul class="ts-list ts-answers" id="ts-kisi"></ul>
+          ${kuran ? '<button type="button" class="ts-btn big" id="ts-karistir">Karıştır ve tahmine başla</button><p class="ts-note" id="ts-kn"></p>' : '<p class="ts-note">Odayı kuran tahminleri başlatacak. O zamana kadar bu sayfaya aynı kodla geri dönebilirsin.</p>'}`, 'ts-play');
+        bagla('.ts-back', geri); dalga(null, 0);
+        kayitDugmesi('#ts-rec', 5, r => { gizli = r; dalga(r.duz, 0); durum('Kaydedildi. Beğenmezsen yeniden söyle.'); $('#ts-tamam').hidden = false; $('#ts-kelime').focus(); });
+        bagla('#ts-dinle', () => cal(gizli.ters, 'Ters çalıyor', true));
+        $('#ts-tamam').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const inp = $('#ts-kelime'), kelime = inp.value.trim();
+          if (!T.sade(kelime)) { durum('Önce söylediğin kelimeyi yaz.', true); inp.focus(); return; }
+          const kid = T.oda.kid(), m = { t: 'kelime', id: o.ben, kid, kelime, ses: ses.paketle(gizli.duz) };
+          odaKaydi(o.net.kod, k => { k.kelime[kid] = kelime; });
+          o.giden.set(kid, m); o.net.yolla(m);
+          gizli = null; inp.value = ''; $('#ts-tamam').hidden = true; ses.dur(); dalga(null, 0); durum(''); odaCiz();
+        });
+        $('#ts-benim').addEventListener('click', ev => {
+          const b = ev.target.closest('[data-sil]'); if (!b) return;
+          const m = { t: 'sil', id: o.ben, kid: b.dataset.sil }; o.giden.set(m.kid, m); o.net.yolla(m); odaCiz();
+        });
+        bagla('#ts-kisi', ev => { const b = ev.target.closest('[data-durt]'); if (b) durt(b.dataset.durt); });
+        bagla('#ts-karistir', () => o.net.yolla({ t: 'karistir', id: o.ben }));
+      }
+      const u = $('#ts-benim'), h = benim.map(([kid, ulasti]) => `<li><span>${esc(metin(kid))}${ulasti ? '' : '<small>Gönderiliyor…</small>'}</span>${ulasti ? `<button type="button" class="ts-back" data-sil="${esc(kid)}" aria-label="${esc(metin(kid))} kelimesini sil">×</button>` : ''}</li>`).join('');
+      if (u._h !== h) { u._h = h; u.innerHTML = h; }
+      $('#ts-kac').textContent = `${benim.length}/${EN}`;
+      const dolu = benim.length >= EN; $('#ts-soyle').hidden = dolu;
+      if (dolu && !$('.ts-status').textContent) durum('Kelimelerin tamam.');
+      listeYaz(p => `${T.oda.kelimeSayisi(d, p.id)} kelime`);
+      if (kuran) {
+        const kisi = new Set(d.liste.map(k => k.sahip)).size;
+        $('#ts-karistir').disabled = kisi < 2;
+        $('#ts-kn').textContent = kisi < 2 ? 'Başlamak için en az 2 kişinin kelime söylemesi gerekir.' : `${d.liste.length} kelime var. Başlatınca yeni kelime eklenemez.`;
+      }
+    }
+
+    function dokumCiz(ad, geri) {
+      const o = oda, d = o.d, kuran = o.net.kuran;
+      goster(ust('Sonuçlar', `Oda ${o.net.kod}`) + kasetHTML(`🔓 Ofis Ortamı <span>${d.liste.length} kelime</span>`) + `
+        <ul class="ts-list ts-answers">${d.oyuncu.slice().sort((x, y) => y.puan - x.puan).map((p, i, a) => `<li class="${p.puan && p.puan === a[0].puan ? 'win' : ''}"><span>${esc(p.ad)}</span><b>${p.puan} puan</b></li>`).join('')}</ul>
+        ${kuran ? '<div class="ts-row"><button type="button" class="ts-btn" id="ts-yine">Yeniden oyna</button><button type="button" class="ts-btn alt" id="ts-lobi">Modu değiştir</button></div>' : ''}
+        ${d.dokum.map(k => `<section class="ts-kart"><header><h3 class="ts-h3">${esc(k.kelime)}</h3><small>${esc(ad(k.sahip))} söyledi</small><button type="button" class="ts-back" data-ses-id="${esc('k' + k.kid)}" data-yon="duz" data-yazi="Doğrusu çalıyor" aria-label="${esc(k.kelime)} sesini çal">▶</button></header>
+          <ul class="ts-list ts-answers">${k.cevap.map(c => `<li class="${c.puan ? 'win' : ''}"><span><b>${esc(ad(c.id))}</b><small>${c.yazi ? `${esc(c.yazi)}, ${c.yakin === 1 ? 'doğru' : `%${Math.round(c.yakin * 100)} yakın`}` : 'Pas geçti'}</small></span>${c.sesId ? `<button type="button" class="ts-back" data-ses-id="${esc(c.sesId)}" data-yon="ters" data-yazi="${esc(ad(c.id))} böyle söyledi" aria-label="${esc(ad(c.id))} taklidini çal">▶</button>` : ''}<b>+${c.puan}</b></li>`).join('') || '<li><span>Kimse tahmin etmedi</span></li>'}</ul></section>`).join('')}`, 'ts-play ts-dokum');
+      bagla('.ts-back', geri); dalga(null, 0);
+      bagla('#ts-yine', () => o.net.yolla({ t: 'basla', id: o.ben })); bagla('#ts-lobi', () => o.net.yolla({ t: 'lobi', id: o.ben }));
+      el.querySelectorAll('[data-ses-id]').forEach(b => b.addEventListener('click', () => odaSesCal(b.dataset.sesId, b.dataset.yon, b.dataset.yazi)));
     }
 
     // davet bağlantısı (?oda=KOD) doğrudan katılma ekranını açar, bir kez
     const davet = T.davetKullanildi ? '' : T.oda.kodTemizle(new URLSearchParams(location.search).get('oda'));
     T.davetKullanildi = true;
     if (davet) odaGiris(davet); else menu();
-    return { destroy() { if (olu) return; olu = true; ekran++; odaKapat(); ses.kapat(); root.querySelectorAll('.ts-durtme').forEach(x => x.remove()); el.remove(); } };
+    return { destroy() { if (olu) return; olu = true; ekran++; odaKapat(false); ses.kapat(); root.querySelectorAll('.ts-durtme').forEach(x => x.remove()); el.remove(); } };
   }
 
   function drawCover(cv) {
@@ -558,7 +684,7 @@
     category: 'zeka',
     isNew: true,
     short: 'Tersini taklit et, doğrusunu bul',
-    tags: ['ters ses', 'tersten', 'kelime', 'ünlüler', 'tahmin', 'mikrofon', 'parti', 'grup oyunu', 'çevrimiçi', 'çok oyunculu', 'mobil'],
+    tags: ['ters ses', 'tersten', 'kelime', 'ünlüler', 'tahmin', 'mikrofon', 'parti', 'ofis ortamı', 'grup oyunu', 'çevrimiçi', 'çok oyunculu', 'mobil'],
     heroFacts: [`${ADET} kelime`, `${T.DESTELER.length} deste`, 'Tek başına ya da 12 kişiye kadar çevrimiçi'],
     description: `Bir kelime ya da ünlü adı ters çalar. Duyduğunu taklit edip kaydedersin, kaydın ters çevrilince kelimenin düzü ortaya çıkar ve doğrusunu tahmin edersin. ${T.DESTELER.length} destede ${ADET} kelime var. "Kendi kelimeni sor" bölümünde 12 kişiye kadar herkes kendi telefonundan oda koduyla, ya da 8 kişiye kadar aynı telefonda oynanır: biri istediği ismi söyler, diğerleri tersini taklit edip tahminini yazar, en yakın tahmin kazanır. Mikrofon kullanmadan yalnızca dinleyerek de tek kişilik oynanır.`,
     howTo: [
