@@ -1,6 +1,6 @@
 # Oyunluk — oyun sitesi
 
-Tarayıcıda, indirmeden oynanan oyunlar: **Ada Dedektifi** (ada temalı saklı nesne oyunu, 30 bölüm, 1250+ eşya) **Farkı Bul** (iki resim, 7 fark, 10 bölüm) ve **Sudoku** (4 zorluk, 48 bulmaca).
+Tarayıcıda, indirmeden oynanan oyunlar: **Ada Dedektifi** (ada temalı saklı nesne oyunu, 37 bölüm, 1450+ eşya), **Farkı Bul** (iki resim, 7 fark, 32 bölüm), **Sudoku** (135 bulmaca), **Düzenle** (19 bölüm) ve diğerleri.
 
 Sade HTML + CSS + JavaScript. Derleme aracı, framework veya sunucu kodu yok.
 
@@ -35,10 +35,14 @@ Portal.register({
 
 ## Ada Dedektifi'ne bölüm eklemek
 `games/ada-dedektifi/game.js` içinde `LEVELS` dizisine yeni kayıt (ad, zorluk, boyut, aranacak eşyalar, şaşırtmaca eşyalar) ve `PAINTERS` içine sahneyi çizen bir fonksiyon ekle.
+- `taze: true` olan bölümler "🆕 Son eklenen bölümler" zincirindedir (ilki baştan açık).
 - `yeni: true` olan bölümler haritada "✨ Yeni bölümler" başlığı altında kendi zincirini kurar: ilki baştan açık, diğerleri sırayla açılır.
 - `keepOut: [[x0, y0, x1, y1], ...]` sahneye çizilen karakterlerin üstüne eşya konmasını engeller.
 - `say: { '🪳': [[0, 'replik'], ...], start: [...], done: [...] }` bulununca konuşan karakterler (0 = Atletli Abi, 1 = Diva). Replik `games/bocek-diva/ses.js` içinde varsa o ses dosyası çalar.
 - `gundem: true` bölümler "🔥 Gündem bölümleri" zincirinde (ilki baştan açık). `cast: [CAST.lara, ...]` kurgusal karakterleri (`Kiz` çizimi), `actors: [{ who, x, y, s, bubble, bx, by, dir }]` sahnedeki yerlerini ve balonlarını verir; eşyalar bu alanlara konmaz, kamera onlarla açılır, `say` içindeki numara `cast` sırasıdır.
+
+## Sonradan eklenen bölümler hemen oynansın
+Farkı Bul, Düzenle, Dedektif Defteri, Kim Nerede? ve Çengel'de bölüm kaydına `ac: true` yazılırsa o bölüm baştan açıktır. Yeni eklenen grubun ilk bölümüne koyun; sonrakiler sırayla açılır. Sudoku'da 13. bulmacalar aynı şekilde açıktır.
 
 ## Farkı Bul'a bölüm eklemek
 `games/farki-bul/game.js` içinde `SCENES` nesnesine sahneyi kuran bir fonksiyon (arka plan + nesne listesi) ve `LEVELS` dizisine bir kayıt (ad, zorluk, sahne, seed, en küçük fark boyutu, 3 yıldız süresi) ekleyin. 7 fark sahnedeki nesnelerden otomatik seçilir; `seed` değiştirmek farklı farklar üretir.
@@ -49,6 +53,7 @@ Portal.register({
 ## Düzenle'ye bölüm eklemek
 `games/duzenle/art.js` içinde:
 - Yeni eşya: `ITEMS` içine `{ w, h, draw(v) }` ekleyin. `draw`, eşyayı kendi merkezine (0,0) göre çizen bir SVG parçası döndürür; `v` renk/çeşit bilgisidir. Yuvarlak eşyalara `round: true` ekleyin (oval bölmeye girer).
+- Sonradan eklenen eşya ve bölümler `games/duzenle/yeni.js` içindedir (art.js'ten sonra, yilbasi.js'ten önce yüklenir).
 - Yeni bölüm: `LEVELS` dizisine `{ id, name, short, W, H, target, table, slotColor, container, slots }` ekleyin. `slots` içindeki her kayıt `{ k: eşya türü, v: çeşit, x, y, r }` hem bölmeyi hem eşyayı oluşturur.
 - Birden çok çekmece için `container/slots` yerine `drawers: [{ name, container, slots, slotColor? }, ...]` yazın.
 - Bölmeler eşyanın boyutundadır; benzer boyuttaki eşyalar birbirinin bölmesine girebilir, oyuncu yanlış yerleştirdiğini çıkarıp düzeltebilir.

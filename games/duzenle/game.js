@@ -139,7 +139,7 @@
     const save = Object.assign({ v: 1, sound: true, levels: {} }, api.store.get(KEY, {}));
     const persist = () => api.store.set(KEY, save);
     const rec = i => save.levels[LEVELS[i].id] || {};
-    const unlocked = i => i === 0 || LEVELS[i].yb || !!rec(i - 1).done;
+    const unlocked = i => i === 0 || LEVELS[i].yb || LEVELS[i].ac || !!rec(i - 1).done;
     const numOf = (L, i) => (L.yb ? '🎄' : i + 1);
     const audio = makeAudio();
     const sfx = (name, a) => { if (save.sound) try { audio[name](a); } catch (e) { /* ses yok */ } };

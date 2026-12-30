@@ -55,7 +55,7 @@
     ['🚲', '🛵'], ['📚', '✏️', '🎨'], ['🥁', '🎺', '🎸'], ['🍲', '🍳'], ['🥪', '🍉', '🥧'], ['🐬', '🐳'], ['👽', '☄️'], ['🌍', '🪐'], ['🕶️', '🧢', '👒'], ['🦖', '🦕'], ['🥚', '🦴'], ['🧳', '🎒'], ['📰', '🎫'], ['🚃', '🚌'], ['💰', '💎', '🗝️'], ['🗺️', '🧭'], ['🦈', '🐬'], ['💐', '🎀'],
     ['🎠', '🎪', '🎢'], ['🍭', '🍬', '🍫'], ['🍿', '🌭', '🥨'], ['🐪', '🐫'], ['🦂', '🦎', '🐍'], ['🍂', '🍁'], ['🥬', '🥦', '🥒'], ['🧅', '🥔', '🎃'],
     ['🐸', '🐌'], ['🧤', '🧣'], ['❄️', '⭐'], ['📏', '📐', '✂️'], ['🏆', '🎺'], ['🦅', '🕊️', '🐦'], ['✈️', '🚁'], ['🛍️', '🎁'], ['🥖', '🥐'], ['🍮', '🥧'], ['🔥', '🔦'], ['🎒', '🥾'],
-    ['🎅', '🤶'], ['🔔', '🎶'], ['🕯️', '🪔'],
+    ['🎅', '🤶'], ['🦒', '🐘', '🦓', '🦏'], ['🦁', '🐅'], ['🎷', '🎻', '🪗'], ['🎤', '🎧'], ['🏃', '🚴', '🤸', '🏋️'], ['🥇', '🏅'], ['👟', '🎽'], ['🍢', '🍡'], ['🏺', '🧿', '🪔'], ['📷', '📻'], ['🛩️', '🚁'], ['🔔', '🎶'], ['🕯️', '🪔'],
   ];
   const ASYM = new Set(['🐄', '🐖', '🐑', '🐐', '🐓', '🐤', '🦆', '🐦', '🐕', '🐈', '🐇', '🚜', '🐬', '🐳', '🕊️', '🐢', '🐡', '🐠', '🚂', '🚗', '🚌', '🚕', '🚓',
     '🚀', '🛰️', '🦖', '🦊', '🐿️', '🦔', '🐌', '🦌', '🛷', '🚲', '🛵', '🍌', '🥕', '🎺', '🎸', '✏️', '🧃', '🌖', '🌗', '🌘', '🐝', '☄️', '🛸', '🥄', '🎨', '🧢', '☕', '🐪', '🐫', '🦎', '🐍', '🦂', '🦅', '✈️', '🚁', '🐸', '🎒', '🐻', '🥖', '🛍️', '🦕', '🦈', '🧳', '🚃']);
@@ -1042,6 +1042,115 @@
       B.many(2, [40, 30, 540, 180], () => em(R, ['🦅', '🕊️', '🐦'], 36, 46));
       return { bg, objs: B.objs };
     },
+    hayvanat(R) {
+      const B = builder(R);
+      const bg = (c, r) => {
+        skyGrad(c, '#8fd3ff', '#eefaff', H * 0.34);
+        hill(c, 180, H * 0.36, 300, 70, '#8fd07a'); hill(c, 700, H * 0.36, 340, 84, '#7fc46a');
+        c.fillStyle = '#93d175'; c.fillRect(0, H * 0.33, W, H);
+        c.fillStyle = '#efdcae'; c.beginPath(); c.moveTo(0, H * 0.66); c.bezierCurveTo(260, H * 0.56, 560, H * 0.78, W, H * 0.62); c.lineTo(W, H * 0.75); c.bezierCurveTo(560, H * 0.9, 260, H * 0.69, 0, H * 0.79); c.fill();
+        ell(c, 700, H * 0.5, 150, 40, '#6ec3e6'); ell(c, 690, H * 0.49, 120, 26, '#8fd5f0');
+        dots(c, r, 200, [0, H * 0.36, W, H], ['#7fbf62', '#a7de8b'], 1, 3);
+      };
+      B.add({ k: 'sun', x: 70, y: 66, s: 96, col: '#ffc845', n: 12, face: true });
+      B.many(3, [170, 30, 860, 110], () => ({ k: 'cloud', s: between(R, 100, 135) }));
+      B.add({ k: 'fence', x: 210, y: 240, s: 62, n: 8, col: '#8a5a2b' });
+      B.add({ k: 'fence', x: 660, y: 236, s: 62, n: 9, col: '#8a5a2b' });
+      B.many(5, [30, 300, 500, 420], () => em(R, ['🦒', '🐘', '🦓', '🦁', '🐅', '🦏'], 74, 88), 8);
+      B.many(3, [560, 300, 850, 320], () => em(R, ['🦩', '🦆', '🐊'], 40, 48));
+      B.many(3, [30, 380, 870, 560], () => ({ k: 'tree', s: between(R, 100, 125), col: '#3c9a45', apples: R() < 0.5 }));
+      B.many(3, [30, 380, 870, 570], () => ({ k: 'balloon', s: between(R, 78, 92), col: pick(R, PAL.main) }));
+      B.many(11, [24, 370, 876, 580], () => em(R, ['🐒', '🦜', '🐧', '🍌', '🍦', '🍿', '🦔', '🐢', '🧢', '🎒', '🦋'], 36, 50));
+      return { bg, objs: B.objs };
+    },
+    havaalani(R) {
+      const B = builder(R);
+      const bg = (c, r) => {
+        skyGrad(c, '#5fb4f2', '#e3f5ff', H * 0.55);
+        c.fillStyle = '#8ccf72'; c.fillRect(0, H * 0.52, W, 40);
+        c.fillStyle = '#6d7684'; c.fillRect(0, H * 0.58, W, H);
+        c.fillStyle = '#5f6875'; c.fillRect(0, H * 0.72, W, 92);
+        c.fillStyle = '#ffffff'; for (let x = 20; x < W; x += 110) c.fillRect(x, H * 0.72 + 43, 62, 7);
+        c.fillStyle = '#ffd23f'; c.fillRect(0, H * 0.72 - 6, W, 5); c.fillRect(0, H * 0.72 + 93, W, 5);
+        c.fillStyle = '#d7e0ea'; c.fillRect(40, 210, 330, 118); c.fillStyle = '#4f86b8'; for (let i = 0; i < 6; i++) c.fillRect(58 + i * 52, 232, 40, 50); c.fillStyle = '#e8453c'; c.fillRect(40, 200, 330, 14);
+        c.fillStyle = '#c7d1dc'; c.fillRect(450, 170, 34, 158); poly(c, [[428, 170], [506, 170], [494, 122], [440, 122]], '#4f86b8'); c.fillStyle = '#e8453c'; c.fillRect(434, 114, 66, 10);
+        dots(c, r, 120, [0, H * 0.6, W, H], ['#7a8492', '#626b78'], 1, 2.5);
+      };
+      B.many(4, [40, 40, 860, 120], () => ({ k: 'cloud', s: between(R, 100, 140) }));
+      B.many(3, [540, 60, 860, 280], () => em(R, ['✈️', '🚁', '🛩️'], 66, 84), 8);
+      B.many(2, [120, 372, 800, 392], () => em(R, ['🚌', '🚓', '🚕'], 58, 70));
+      B.many(2, [150, 470, 780, 490], () => em(R, ['✈️', '🛩️'], 78, 90));
+      B.many(3, [40, 350, 860, 400], () => ({ k: 'car', s: between(R, 74, 90), col: pick(R, PAL.main), flip: R() < 0.5 }));
+      B.many(11, [24, 545, 876, 575], () => em(R, ['🧳', '🎒', '🎫', '🧢', '🕶️', '☕', '🗺️', '🧭', '📷', '🧸', '🌂'], 38, 48));
+      B.many(3, [560, 250, 860, 330], () => ({ k: 'pine', s: between(R, 70, 88), snow: false }));
+      return { bg, objs: B.objs };
+    },
+    muzik(R) {
+      const B = builder(R);
+      const floor = H * 0.64;
+      const bg = (c) => {
+        c.fillStyle = '#ead9f7'; c.fillRect(0, 0, W, floor);
+        c.fillStyle = 'rgba(155,89,208,.12)'; for (let x = 0; x < W; x += 60) c.fillRect(x, 0, 30, floor);
+        c.fillStyle = '#c98f5e'; c.fillRect(0, floor, W, H); c.fillStyle = '#fff6ee'; c.fillRect(0, floor - 12, W, 14);
+        c.strokeStyle = 'rgba(90,50,20,.2)'; c.lineWidth = 2; for (let y = floor + 34; y < H; y += 34) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+        ell(c, 450, H * 0.85, 300, 62, '#7d62c4'); ell(c, 450, H * 0.85, 262, 48, '#947bd6');
+        // piyano
+        rrect(c, 40, 270, 230, 128, 10, '#3a2a2a'); c.fillStyle = '#ffffff'; c.fillRect(54, 330, 202, 26); c.fillStyle = '#222'; for (let i = 0; i < 14; i++) if (i % 7 !== 2 && i % 7 !== 6) c.fillRect(64 + i * 14.4, 330, 8, 15); c.strokeStyle = '#bbb'; c.lineWidth = 1; for (let i = 1; i < 14; i++) { c.beginPath(); c.moveTo(54 + i * 14.4, 330); c.lineTo(54 + i * 14.4, 356); c.stroke(); }
+      };
+      B.add({ k: 'window', x: 150, y: 130, s: 170, col: '#1fb5b0', pot: true });
+      B.add({ k: 'frame', x: 350, y: 110, s: 120, col: '#ffe0b2', sun: true });
+      B.add({ k: 'clock', x: 480, y: 90, s: 84, col: '#ff8c2a', h: 0.8, m: -Math.PI / 2 });
+      [230, 340].forEach(y => B.add({ k: 'rect', x: 660, y, w: 400, h: 13, col: '#a86b3c', layer: true }));
+      B.many(5, [490, 190, 830, 198], () => em(R, ['🎺', '🎷', '🪗', '🎻', '📻', '🎧', '🏆'], 50, 60), 4);
+      B.many(5, [490, 300, 830, 308], () => em(R, ['📚', '🎧', '🎤', '🥁', '🪇', '📷'], 48, 58), 4);
+      B.many(4, [560, 30, 860, 130], () => em(R, ['🎵', '🎶', '⭐'], 38, 48));
+      B.many(5, [40, floor + 40, 860, H - 40], () => em(R, ['🎸', '🥁', '🎷', '🎻', '🪘'], 68, 82), 5);
+      B.many(7, [24, floor + 26, 876, H - 20], () => em(R, ['🎤', '🎧', '🐈', '☕', '🎵', '🎒', '🧢'], 36, 46), 4);
+      return { bg, objs: B.objs };
+    },
+    stadyum(R) {
+      const B = builder(R);
+      const bg = (c, r) => {
+        skyGrad(c, '#6fbdf5', '#dff3ff', H * 0.2);
+        c.fillStyle = '#8b95a6'; c.fillRect(0, H * 0.17, W, H * 0.25);
+        for (let y = 0; y < 6; y++) for (let x = 0; x < 60; x++) circ(c, 8 + x * 15.2 + (y % 2) * 7, H * 0.2 + y * 22, 6.5, pick(r, ['#e8453c', '#ffc845', '#ffffff', '#2f7fd6', '#f3c7a3']));
+        c.fillStyle = '#2f5d8a'; c.fillRect(0, H * 0.4, W, 26);
+        for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#5cb85a' : '#6bc768'; c.fillRect(i * 90, H * 0.44, 90, H); }
+        c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 5; c.strokeRect(30, H * 0.48, W - 60, H * 0.47); c.beginPath(); c.moveTo(450, H * 0.48); c.lineTo(450, H * 0.95); c.stroke(); c.beginPath(); c.arc(450, H * 0.715, 66, 0, TAU); c.stroke(); c.strokeRect(30, H * 0.59, 100, 150); c.strokeRect(W - 130, H * 0.59, 100, 150);
+      };
+      B.add({ k: 'sun', x: 820, y: 50, s: 84, col: '#ffc845', n: 12, face: true });
+      B.many(3, [60, 24, 720, 64], () => ({ k: 'cloud', s: between(R, 90, 120) }));
+      B.many(5, [60, 90, 840, 190], () => ({ k: 'balloon', s: between(R, 76, 94), col: pick(R, PAL.main) }));
+      B.many(4, [150, 300, 760, 560], () => em(R, ['⚽', '🏀', '🏐', '🎾'], 40, 52));
+      B.many(4, [40, 300, 860, 560], () => em(R, ['🏃', '🤸', '🚴', '🏋️'], 66, 80), 7);
+      B.many(12, [40, 290, 860, 576], () => em(R, ['🏆', '🥇', '👟', '🧢', '🥤', '🍌', '📣', '⏱️', '🎽', '🥁', '📷', '🌭'], 38, 50), 7);
+      B.many(2, [150, 300, 750, 330], () => ({ k: 'bench', s: between(R, 90, 110), col: pick(R, PAL.main) }));
+      return { bg, objs: B.objs };
+    },
+    gecepazari(R) {
+      const B = builder(R);
+      const bg = (c, r) => {
+        skyGrad(c, '#1a1747', '#6a3a7a', H * 0.5);
+        dots(c, r, 80, [0, 0, W, 150], ['#ffffff', '#ffe9a8'], 0.6, 1.8);
+        c.fillStyle = '#2a2350'; for (let i = 0; i < 14; i++) { const w = between(r, 50, 90), h = between(r, 60, 150); c.fillRect(i * 66, H * 0.42 - h, w, h); }
+        c.fillStyle = '#5a4a5e'; c.fillRect(0, H * 0.42, W, H);
+        for (let y = 0; y < 11; y++) for (let x = 0; x < 16; x++) { c.fillStyle = (x + y) % 2 ? '#65546a' : '#5d4c62'; c.fillRect(x * 60 - (y % 2) * 30, H * 0.42 + y * 33, 57, 30); }
+        for (let i = 0; i < 3; i++) {
+          const x = 40 + i * 290;
+          c.fillStyle = '#7a4a2a'; c.fillRect(x + 6, 190, 9, 160); c.fillRect(x + 225, 190, 9, 160); rrect(c, x, 318, 240, 58, 6, '#a86b3c'); c.fillStyle = '#c58750'; c.fillRect(x, 318, 240, 10);
+          for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? '#fff6e0' : ['#e8453c', '#1fb5b0', '#ff8c2a'][i]; c.fillRect(x - 10 + k * 32.5, 176, 33, 36); c.beginPath(); c.arc(x + 6 + k * 32.5, 212, 16, 0, Math.PI); c.fill(); }
+        }
+        c.strokeStyle = '#2b2b3a'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 130); c.quadraticCurveTo(W / 2, 185, W, 130); c.stroke();
+        for (let i = 0; i < 22; i++) { const t = (i + .5) / 22, y = 130 + 2 * t * (1 - t) * 55 + 8; circ(c, t * W, y, 12, 'rgba(255,215,110,.25)'); circ(c, t * W, y, 5, ['#ffd23f', '#ff8fab', '#7fd3ff'][i % 3]); }
+      };
+      B.add({ k: 'moon', x: 830, y: 62, s: 78 });
+      B.many(4, [40, 26, 740, 96], () => ({ k: 'star', s: between(R, 28, 38), col: '#ffd23f' }));
+      for (let i = 0; i < 3; i++) B.many(4, [66 + i * 290, 286, 254 + i * 290, 293], () => em(R, [['🍎', '🍊', '🍇', '🍉', '🍌'], ['🏺', '🧿', '🪔', '👜', '🧣'], ['🍢', '🍡', '🥨', '🍭', '🌽']][i], 38, 46), 3);
+      B.many(2, [40, 420, 860, 520], () => ({ k: 'lamp', s: between(R, 125, 145), lit: true }));
+      B.many(3, [40, 420, 860, 560], () => ({ k: 'balloon', s: between(R, 80, 94), col: pick(R, PAL.main) }));
+      B.many(13, [24, 405, 876, 578], () => em(R, ['🐈', '🐕', '🧺', '🏮', '🎁', '🧸', '🛵', '☕', '🧢', '🎸', '📦', '🌹', '🪁'], 38, 52));
+      return { bg, objs: B.objs };
+    },
     akvaryum(R) {
       const B = builder(R);
       const bg = (c, r) => {
@@ -1093,6 +1202,12 @@
     { id: 'cicekci', name: 'Çiçekçi Dükkanı', diff: 'Uzman', scene: 'cicekci', seed: 2303, minS: 24, par: 135 },
     { id: 'dinozor', name: 'Dinozor Vadisi', diff: 'Uzman', scene: 'dinozor', seed: 2404, minS: 24, par: 140 },
     { id: 'akvaryum', name: 'Büyük Akvaryum', diff: 'Uzman', scene: 'akvaryum', seed: 2505, minS: 22, par: 145 },
+    // sonradan eklenenler: ilki baştan açık (ac: true)
+    { id: 'hayvanat', name: 'Hayvanat Bahçesi', diff: 'Orta', scene: 'hayvanat', seed: 2606, minS: 34, par: 95, ac: true },
+    { id: 'havaalani', name: 'Havaalanında', diff: 'Orta', scene: 'havaalani', seed: 2707, minS: 34, par: 100 },
+    { id: 'muzik', name: 'Müzik Odası', diff: 'Zor', scene: 'muzik', seed: 2808, minS: 30, par: 110 },
+    { id: 'stadyum', name: 'Büyük Maç', diff: 'Zor', scene: 'stadyum', seed: 2909, minS: 30, par: 115 },
+    { id: 'gecepazari', name: 'Gece Pazarı', diff: 'Uzman', scene: 'gecepazari', seed: 3010, minS: 26, par: 135 },
     // yılbaşı özel bölümleri: baştan açık, haritada en üstte
     { id: 'yb-salon', name: 'Yılbaşı Salonu', diff: 'Orta', scene: 'ybsalon', seed: 1224, minS: 34, par: 90, yb: true },
     { id: 'yb-meydan', name: 'Karlı Yılbaşı Meydanı', diff: 'Zor', scene: 'ybmeydan', seed: 1231, minS: 30, par: 110, yb: true },
@@ -1245,7 +1360,7 @@
     const KEY = api.gameStoreKey;
     const save = Object.assign({ v: 1, sound: true, levels: {} }, api.store.get(KEY, {}));
     const persist = () => api.store.set(KEY, save);
-    const unlocked = i => i === 0 || LEVELS[i].yb || !!(save.levels[LEVELS[i - 1].id] || {}).cleared;
+    const unlocked = i => i === 0 || LEVELS[i].yb || LEVELS[i].ac || !!(save.levels[LEVELS[i - 1].id] || {}).cleared;
     const order = () => LEVELS.map((L, i) => i).sort((a, b) => (LEVELS[b].yb ? 1 : 0) - (LEVELS[a].yb ? 1 : 0));
     const label = (L, i) => (L.yb ? '🎄' : (i + 1) + '.') + ' ' + L.name;
     const audio = makeAudio();
@@ -1561,9 +1676,9 @@
     title: 'Farkı Bul',
     category: 'sakli-nesne',
     isNew: true,
-    short: '25 bölüm, 7 fark',
+    short: '32 bölüm, 7 fark',
     tags: ['fark bulma', '7 fark', 'dikkat', 'resim', 'bulmaca', 'tek oyunculu', 'mobil'],
-    heroFacts: ['25 bölüm', 'Her resimde 7 fark', 'İpucu ve kombo', 'Mobilde de oynanır'],
+    heroFacts: ['32 bölüm', 'Her resimde 7 fark', 'İpucu ve kombo', 'Mobilde de oynanır'],
     description: 'Yan yana duran iki resim ilk bakışta aynı görünür, ama aralarında tam 7 fark var. Çiftlikten su altına, karlı köyden uzaya ve gece şehrine, lunaparktan kutba, korsan koyundan dinozor vadisine kadar 25 bölümde rengi değişen, kaybolan, yön değiştiren ya da büyüyüp küçülen şeyleri yakala. Bölümler ilerledikçe farklar küçülür ve zorlaşır.',
     howTo: [
       'Bölüm listesinden açık bir bölüm seç.',

@@ -1,5 +1,5 @@
 /*
- * Dedektif Defteri — mantık tablosuyla cinayet çözme oyunu (5 vaka).
+ * Dedektif Defteri — mantık tablosuyla cinayet çözme oyunu (10 vaka).
  * Vakalar cases.js içinde (window.DedektifData). Her vakanın tek bir çözümü vardır.
  * Oyuncu ipuçlarını okuyup tabloya ✗ / ✓ koyar, sonunda katili, silahı ve yeri (5. vakada sebebi de) seçip suçlar.
  */
@@ -117,7 +117,7 @@
     const persist = () => api.store.set(KEY, save);
     const rec = C => save.levels[C.id] || {};
     const normal = CASES.filter(C => !C.yb);
-    const unlocked = C => C.yb || normal.indexOf(C) === 0 || !!rec(normal[normal.indexOf(C) - 1]).cleared;
+    const unlocked = C => C.yb || C.ac || normal.indexOf(C) === 0 || !!rec(normal[normal.indexOf(C) - 1]).cleared;
     const audio = makeAudio();
     const sfx = n => { if (save.sound) try { audio[n](); } catch (e) { /* ses yok */ } };
 
@@ -425,9 +425,9 @@
     title: 'Dedektif Defteri',
     category: 'zeka',
     isNew: true,
-    short: '5 cinayet vakası, mantık tablosu',
+    short: `${CASES.length} cinayet vakası, mantık tablosu`,
     tags: ['dedektif', 'mantık', 'cinayet', 'gizem', 'bulmaca', 'zeka', 'mantık tablosu', 'yılbaşı'],
-    heroFacts: ['5 vaka', 'Mantık tablosu', 'Her vakanın tek çözümü var', 'Yılbaşı vakası'],
+    heroFacts: [`${CASES.length} vaka`, 'Mantık tablosu', 'Her vakanın tek çözümü var', 'Yılbaşı vakası'],
     description: 'Bir cinayet işlendi ve şüpheliler belli. Her şüphelinin elinde tek bir silah var ve her biri tek bir yerde. İpuçlarını dikkatle oku, defterdeki mantık tablosuna ✗ ve ✓ koyarak kim, nerede, neyle sorusunu çöz. Bahçe partisinden gece trenine 5 vaka var. Yılbaşı vakasında katilin sebebini de bulman gerekiyor. Her vakanın tek bir doğru cevabı vardır, tahmine gerek yok.',
     howTo: [
       'Bir vaka seç ve vaka dosyasını oku.',

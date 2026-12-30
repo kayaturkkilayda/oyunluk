@@ -22,5 +22,15 @@ window.BocekDivaSes = {
  "0|Şoför bey, müsait bir yerde inecek var!": "abi-991286be69.mp3?v=g2",
  "1|Ben ayakta gitmem abi, divayım ben.": "diva-2d4d2785f0.mp3?v=g2",
  "0|Yılbaşı galası abi, makarayız!": "abi-5f9ded102a.mp3?v=g2",
- "1|Sesim açıldı, ben divayım!": "diva-46e4e59507.mp3?v=g2"
+ "1|Sesim açıldı, ben divayım!": "diva-46e4e59507.mp3?v=g2",
+ "0|Çamaşır makinesi sıkmaya geçti abi, başım döndü!": "abi-73dafb1da6.mp3?v=g3",
+ "1|Kirpiklerim yıkamaya dayanmaz, yukarı çıkıyorum.": "diva-cbe6c58387.mp3?v=g3",
+ "0|Domatesin kilosu kaç abi, kırıntı veriyorum!": "abi-506add0f38.mp3?v=g3",
+ "1|Bana en tazesinden, ben divayım.": "diva-fae3b1aee8.mp3?v=g3",
+ "0|Asansör bozuk abi, merdivenler de ilaçlı!": "abi-0cbacbc608.mp3?v=g3",
+ "1|Divalar merdiven çıkmaz, asansör beklerim.": "diva-dbbea1e723.mp3?v=g3",
+ "0|Dolmuş kaçıyor abi, koş koş!": "abi-fc80212d85.mp3?v=g3",
+ "1|Önden ben binerim, divaya öncelik.": "diva-8f89d57a8f.mp3?v=g3",
+ "0|Gala finali abi, bütün mahalle bizi izliyor!": "abi-df13532ac1.mp3?v=g3",
+ "1|Bu gece benim gecem, ışıklar bana!": "diva-1438600a8b.mp3?v=g3"
 };
