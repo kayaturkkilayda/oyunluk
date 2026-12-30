@@ -30,6 +30,9 @@
 .cb-lang button[aria-pressed="true"] { background: var(--cb-sun); color: var(--cb-deep) !important; }
 .cb-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .cb-tab { padding: 8px 14px; border-radius: 99px; background: rgba(255,255,255,.14); color: #fff !important; font-weight: 800; font-size: .92rem; display: flex; gap: 8px; align-items: center; }
+.cb-tabs { align-items: center; margin-bottom: 10px; }
+.cb-tabs-label { flex-basis: 100%; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
+.cb-tab.cefr { min-width: 64px; justify-content: center; }
 .cb-tab small { font-weight: 700; opacity: .8; }
 .cb-tab[aria-pressed="true"] { background: #fff; color: var(--cb-deep) !important; }
 .cb-tab.yb { background: #d62f3a; }
