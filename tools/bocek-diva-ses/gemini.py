@@ -67,6 +67,26 @@ STYLE = {
 }
 # Replik oyunda hangi anda geçiyor: model sahneyi bilince oyunculuk sahneye uyar.
 SCENE = {
+ "0|Çamaşır makinesi sıkmaya geçti abi, başım döndü!": "Dönen bir çamaşır makinesinin içinde, her şey sallanıyor.",
+ "1|Kirpiklerim yıkamaya dayanmaz, yukarı çıkıyorum.": "Dönen bir çamaşır makinesinin içinde, her şey sallanıyor.",
+ "0|Domatesin kilosu kaç abi, kırıntı veriyorum!": "Kalabalık, gürültülü semt pazarında tezgâhların arasında.",
+ "1|Bana en tazesinden, ben divayım.": "Kalabalık, gürültülü semt pazarında tezgâhların arasında.",
+ "0|Asansör bozuk abi, merdivenler de ilaçlı!": "Hastanede bozuk asansörün önünde, koridor yankılı.",
+ "1|Divalar merdiven çıkmaz, asansör beklerim.": "Hastanede bozuk asansörün önünde, koridor yankılı.",
+ "0|Burası sauna mı hamam mı abi, kavrulduk!": "Buharla dolu sıcak bir hamam odasında, ızgaralardan buhar fışkırıyor.",
+ "1|Buhar cildime iyi gelir ama saçıma değil.": "Buharla dolu sıcak bir hamam odasında, ızgaralardan buhar fışkırıyor.",
+ "0|Flaşlar patlıyor abi, gözüm kamaştı!": "Yılbaşı galasında kırmızı halıda, flaşlar patlıyor.",
+ "1|Kırmızı halıda yürümek benim işim.": "Yılbaşı galasında kırmızı halıda, flaşlar patlıyor.",
+ "0|Dolmuş kaçıyor abi, koş koş!": "Dolmuş durağında, dolmuş kalkmak üzere, korna sesleri.",
+ "1|Önden ben binerim, divaya öncelik.": "Dolmuş durağında, dolmuş kalkmak üzere, korna sesleri.",
+ "0|Ameliyathaneye girdik abi, sakin ol, nefes al!": "Sessiz, steril bir ameliyathanede.",
+ "1|Burası çok steril, bana göre değil.": "Sessiz, steril bir ameliyathanede.",
+ "0|Borudan aşağı mı ineceğiz abi, kaydırak gibi!": "Lavabo borusunun içinde, aşağı kaymak üzereler.",
+ "1|Ben yere iner miyim? Sahne aşağıdaysa inerim.": "Lavabo borusunun içinde, aşağı kaymak üzereler.",
+ "0|Depoda ilaç dökülmüş abi, yerler mor mor!": "Bakkalın deposunda, yerlere mor böcek ilacı dökülmüş, raflar tavana kadar.",
+ "1|Ben ilaçtan korkmam, en tepeye çıkıyorum.": "Bakkalın deposunda, yerlere mor böcek ilacı dökülmüş, raflar tavana kadar.",
+ "0|Gala finali abi, bütün mahalle bizi izliyor!": "Büyük gala finali, bütün mahalle izliyor, sahne ışıkları yanıyor.",
+ "1|Bu gece benim gecem, ışıklar bana!": "Büyük gala finali, bütün mahalle izliyor, sahne ışıkları yanıyor.",
  "1|Uuuuu! Divaaa geldi, yeah! ♪": "Diva güçlü bir şarkıyla önündeki cam duvarı tuzla buz ediyor.",
  "1|Ben bir yıldızııım, ışıl ışııl! ♪": "Diva şarkı söylerken cam çatlayıp kırılıyor.",
  "1|Cam da benim, sahne de benim, oh yeah! ♪": "Diva'nın son yüksek notasında cam patlıyor.",
@@ -157,7 +177,7 @@ for it in json.load(open(sys.argv[1])):
     if pcm is None: sys.exit('Tüm modellerin günlük kotası doldu; yarın tekrar çalıştırın (biten replikler atlanır).')
     fmt = ['-f', 'wav'] if pcm[:4] == b'RIFF' else ['-f', 's16le', '-ar', '24000', '-ac', '1']
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *fmt, '-i', '-',
-                    '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=-16:TP=-1.5',
+                    '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=-16:TP=-1.5,areverse,afade=t=in:d=0.12,areverse,afade=t=in:d=0.02,apad=pad_dur=0.2',
                     '-ar', '24000', '-ac', '1', '-b:a', '64k', out], input=pcm, check=True)
     manifest[key] = os.path.basename(out); print(key, '->', out, model, flush=True)
     models[key] = model; json.dump(models, open(OUT + '/models.json', 'w'), ensure_ascii=False, indent=1)
