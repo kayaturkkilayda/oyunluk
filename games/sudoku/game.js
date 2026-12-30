@@ -1,5 +1,5 @@
 /*
- * Sudoku — 9×9 (4 zorluk × 12 + 10 yılbaşı) ve 6×6 (3 zorluk × 12 + 6 yılbaşı) bulmacalar.
+ * Sudoku — 9×9 (4 zorluk × 17 + 10 yılbaşı) ve 6×6 (3 zorluk × 17 + 6 yılbaşı) bulmacalar.
  * 6×6 tahtada kutular 2 satır × 3 sütundur, rakamlar 1–6. Hata sınırı yoktur: yanlış rakam
  * kırmızı görünür ve sayılır ama oyun hiçbir zaman hata yüzünden bitmez.
  * Bulmacalar tarayıcıda, sabit bir tohumdan (seed) üretilir: herkes aynı bölümde aynı bulmacayı görür
@@ -10,16 +10,16 @@
 
   // ---------------------------------------------------------------- zorluklar ve bölümler
   const DIFFS = [
-    { id: 'kolay', name: 'Kolay', clues: 40, target: 6 * 60, base: 1000, count: 12, info: 'Isınmak için: bol ipucu rakam, hızlı çözülür.' },
-    { id: 'orta', name: 'Orta', clues: 33, target: 11 * 60, base: 2000, count: 12, info: 'Biraz düşünmek gerekir. Notlar işine yarar.' },
-    { id: 'zor', name: 'Zor', clues: 28, target: 18 * 60, base: 3000, count: 12, info: 'Az rakam, çok mantık. Notları mutlaka kullan.' },
-    { id: 'uzman', name: 'Uzman', clues: 24, target: 25 * 60, base: 4500, count: 12, info: 'En az rakamla en zorlu bulmacalar.' },
+    { id: 'kolay', name: 'Kolay', clues: 40, target: 6 * 60, base: 1000, count: 17, info: 'Isınmak için: bol ipucu rakam, hızlı çözülür.' },
+    { id: 'orta', name: 'Orta', clues: 33, target: 11 * 60, base: 2000, count: 17, info: 'Biraz düşünmek gerekir. Notlar işine yarar.' },
+    { id: 'zor', name: 'Zor', clues: 28, target: 18 * 60, base: 3000, count: 17, info: 'Az rakam, çok mantık. Notları mutlaka kullan.' },
+    { id: 'uzman', name: 'Uzman', clues: 24, target: 25 * 60, base: 4500, count: 17, info: 'En az rakamla en zorlu bulmacalar.' },
     // yılbaşı özel: sona eklenir (diğer bulmacaların tohumları değişmesin) ama sekmelerde en başta gösterilir
     { id: 'yilbasi', name: '🎄 Yılbaşı', clues: 34, target: 12 * 60, base: 2500, count: 10, yb: true, info: 'Yılbaşı özel: karlı, süslü arka planlı 10 bulmaca, hepsi baştan açık.' },
     // 6×6 (2×3 kutular): yine sona eklenir ki 9×9 bulmacaların tohumları değişmesin
-    { id: 'mini-kolay', size: 6, name: 'Kolay', clues: 18, target: 3 * 60, base: 500, count: 12, info: 'Küçük tahta, bol ipucu: Sudoku\'ya yeni başlayanlar için.' },
-    { id: 'mini-orta', size: 6, name: 'Orta', clues: 14, target: 5 * 60, base: 800, count: 12, info: 'Daha az rakam. Satır, sütun ve kutuyu birlikte düşün.' },
-    { id: 'mini-zor', size: 6, name: 'Zor', clues: 11, target: 8 * 60, base: 1200, count: 12, info: 'En az rakamlı 6×6 bulmacalar. Notlar çok işe yarar.' },
+    { id: 'mini-kolay', size: 6, name: 'Kolay', clues: 18, target: 3 * 60, base: 500, count: 17, info: 'Küçük tahta, bol ipucu: Sudoku\'ya yeni başlayanlar için.' },
+    { id: 'mini-orta', size: 6, name: 'Orta', clues: 14, target: 5 * 60, base: 800, count: 17, info: 'Daha az rakam. Satır, sütun ve kutuyu birlikte düşün.' },
+    { id: 'mini-zor', size: 6, name: 'Zor', clues: 11, target: 8 * 60, base: 1200, count: 17, info: 'En az rakamlı 6×6 bulmacalar. Notlar çok işe yarar.' },
     { id: 'mini-yilbasi', size: 6, name: '🎄 Yılbaşı', clues: 15, target: 5 * 60, base: 900, count: 6, yb: true, info: 'Yılbaşı özel: karlı, süslü arka planlı 6 küçük bulmaca, hepsi baştan açık.' },
   ];
   DIFFS.forEach(d => { d.size = d.size || 9; });
@@ -165,7 +165,8 @@
     if (!SIZES.includes(save.size)) save.size = 9;
     const persist = () => api.store.set(KEY, save);
     const rec = L => save.levels[L.id] || {};
-    const unlocked = L => L.n === 0 || L.diff.yb || !!rec(LEVELS.find(x => x.di === L.di && x.n === L.n - 1)).cleared;
+    // 13. bulmaca sonradan eklenenlerin ilki: baştan açık
+    const unlocked = L => L.n === 0 || L.n === 12 || L.diff.yb || !!rec(LEVELS.find(x => x.di === L.di && x.n === L.n - 1)).cleared;
     const audio = makeAudio();
     const sfx = name => { if (save.sound) try { audio[name](); } catch (e) { /* ses kapalı */ } };
 
@@ -576,10 +577,10 @@
     title: 'Sudoku',
     category: 'bulmaca',
     isNew: true,
-    short: '100 bulmaca, 9×9 ve 6×6',
+    short: '135 bulmaca, 9×9 ve 6×6',
     tags: ['sudoku', 'rakam', 'mantık', 'bulmaca', 'zeka', 'tek oyunculu', 'mobil'],
-    heroFacts: ['100 bulmaca', '9×9 ve küçük 6×6 tahta', 'Hata sınırı yok', 'Not alma ve ipucu', 'Mobilde de oynanır'],
-    description: 'Klasik 9×9 Sudoku ve daha kısa süren 6×6 Sudoku. 9×9 tahtada her satıra, sütuna ve 3×3 kutuya 1\'den 9\'a kadar; 6×6 tahtada her satıra, sütuna ve 2×3 kutuya 1\'den 6\'ya kadar rakamları birer kez yerleştir. Toplam 100 bulmacanın her birinin tek bir çözümü var. Hata sınırı yok: yanlış rakamı silip düzeltebilir, istediğin kadar deneyebilirsin. Kalem notları, ipucu ve geri alma yardımcın olur. Yarım bıraktığın bulmaca kaldığın yerden devam eder.',
+    heroFacts: ['135 bulmaca', '9×9 ve küçük 6×6 tahta', 'Hata sınırı yok', 'Not alma ve ipucu', 'Mobilde de oynanır'],
+    description: 'Klasik 9×9 Sudoku ve daha kısa süren 6×6 Sudoku. 9×9 tahtada her satıra, sütuna ve 3×3 kutuya 1\'den 9\'a kadar; 6×6 tahtada her satıra, sütuna ve 2×3 kutuya 1\'den 6\'ya kadar rakamları birer kez yerleştir. Toplam 135 bulmacanın her birinin tek bir çözümü var. Hata sınırı yok: yanlış rakamı silip düzeltebilir, istediğin kadar deneyebilirsin. Kalem notları, ipucu ve geri alma yardımcın olur. Yarım bıraktığın bulmaca kaldığın yerden devam eder.',
     howTo: [
       'Bölüm listesinin üstünden tahta boyunu (9×9 ya da 6×6), sonra bir zorluk ve açık bir bulmaca seç.',
       'Boş bir kareye dokun, sonra alttaki rakamlardan birini seç.',

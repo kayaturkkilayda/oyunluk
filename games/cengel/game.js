@@ -113,7 +113,7 @@
     const rec = L => save.levels[L.id] || {};
     const inDiff = d => LEVELS.filter(L => L.diff === d && LAY[L.id]);
     const unlocked = L => {
-      if (L.tut) return true;
+      if (L.tut || L.ac) return true;
       const d = DIFFS.find(x => x.id === L.diff);
       if (d && d.yb) return true;
       const list = inDiff(L.diff), i = list.indexOf(L);

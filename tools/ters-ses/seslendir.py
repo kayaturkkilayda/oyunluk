@@ -1,5 +1,5 @@
 """Ters Ses kelimelerini Gemini TTS ile seslendirir.
-Ücretsiz kota günde ~10 istek olduğu için kelimeler 12'şerli tek istekte, aralarında
+Ücretsiz kota günde ~10 istek olduğu için kelimeler 12'şerli (GRUP=8 gibi değiştirilebilir) tek istekte, aralarında
 sessizlikle okutulur ve sessizlikten bölünür. Parça sayısı ya da yazıya dökümü tutmayan
 kelimeler atlanır; betik yeniden çalıştırılınca yalnızca eksikleri üretir.
 Kullanım (depo kökünde): GEMINI_API_KEY=... python3 tools/ters-ses/seslendir.py [en fazla istek]"""
@@ -9,7 +9,7 @@ import numpy as np
 KEY = os.environ['GEMINI_API_KEY']
 MODELS = ['gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']
 STT = 'gemini-3.5-flash-lite'
-RATE, BATCH = 24000, 12
+RATE, BATCH = 24000, int(os.environ.get('GRUP', 12))
 LIMIT = int(sys.argv[1]) if len(sys.argv) > 1 else 99
 
 def post(model, body):
@@ -36,14 +36,14 @@ def speak(words):
     sys.exit('Günlük kota doldu; yarın yeniden çalıştırın.')
 
 def split(x, n):
-    """Sessizlikten n parçaya böl; eşik, n parça çıkana dek denenir."""
+    """Sessizlikten böl, sondaki n parçayı al; eşik, yeterli parça çıkana dek denenir."""
     w = RATE // 100; e = np.sqrt((x[:len(x) // w * w].reshape(-1, w).astype(float) ** 2).mean(1))
-    on = np.flatnonzero(e > max(120, e.max() * .02))
-    for gap in (60, 80, 45, 100, 35, 130):
+    for esik, gap in [(k, g) for k in (.02, .035, .06, .012) for g in (60, 80, 45, 100, 35, 130)]:
+        on = np.flatnonzero(e > max(120, e.max() * esik))
         cuts = np.flatnonzero(np.diff(on) > gap)
         a = np.r_[on[0], on[cuts + 1]]; b = np.r_[on[cuts], on[-1]]
         keep = (b - a) > 12
-        if keep.sum() == n: return [x[max(0, s - 4) * w:(t + 10) * w] for s, t in zip(a[keep], b[keep])]
+        if n <= keep.sum() <= n + 6: return [x[max(0, s - 4) * w:(t + 10) * w] for s, t in zip(a[keep][-n:], b[keep][-n:])]
     return None
 
 def mp3(x, out=None):
@@ -65,7 +65,8 @@ def hear(segs):
 todo = json.loads(subprocess.check_output(['node', os.path.join(os.path.dirname(__file__), 'denetle.js'), '--eksik']))
 for i in range(0, min(len(todo), LIMIT * BATCH), BATCH):
     chunk = todo[i:i + BATCH]
-    segs = split(speak([w for w, _ in chunk]), len(chunk))
+    # model bazen yönergeyi de okuyor: başa boş bir kelime konur, yalnızca son parçalar alınır
+    segs = split(speak(['Başlıyoruz'] + [w for w, _ in chunk]), len(chunk))
     if not segs: print('parça sayısı tutmadı:', [w for w, _ in chunk], flush=True); continue
     got = hear(segs)
     if not got or len(got) != len(segs): print('döküm tutmadı', got, flush=True); continue

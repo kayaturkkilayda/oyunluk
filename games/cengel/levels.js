@@ -2,6 +2,7 @@
  * İngilizce Çengel Bulmaca — bölüm verisi.
  * Her kelime: [CEVAP (İngilizce, yalnız A–Z), Türkçe ipucu, İngilizce ipucu].
  * Kelimelerin ızgaradaki yerleri tools/cengel-build.js ile üretilip games/cengel/layouts.js dosyasına yazılır.
+ * `ac: true` olan bulmaca baştan açıktır (sonradan eklenenlerin ilki).
  * Kelime ekledikten ya da değiştirdikten sonra:
  *   node tools/cengel-build.js     (yerleşimi yeniden üretir)
  *   node tools/check-cengel.js     (ızgaraları ve ipuçlarını denetler)
@@ -155,6 +156,34 @@
         ['TEN', 'On (10)', 'Five plus five'],
       ],
     },
+    {
+      id: 'k-giysi', diff: 'kolay', title: 'Giysiler', emoji: '👕', target: 5 * 60, ac: true,
+      words: [
+        ['SHIRT', 'Gömlek 👔', 'You wear it on the top part of your body; it has buttons'],
+        ['SHOES', 'Ayakkabı 👟', 'You wear them on your feet when you go out'],
+        ['DRESS', 'Elbise 👗', 'A top and a skirt in one piece'],
+        ['HAT', 'Şapka 🎩', 'You wear it on your head'],
+        ['SOCKS', 'Çorap 🧦', 'You wear them inside your shoes'],
+        ['SKIRT', 'Etek', 'It hangs from the waist and shows your legs'],
+        ['JACKET', 'Ceket 🧥', 'A short coat'],
+        ['BELT', 'Kemer', 'It keeps your trousers up'],
+        ['POCKET', 'Cep', 'You put your phone or keys in it'],
+      ],
+    },
+    {
+      id: 'k-aile', diff: 'kolay', title: 'Ailemiz', emoji: '👨‍👩‍👧', target: 5 * 60,
+      words: [
+        ['MOTHER', 'Anne 👩', 'She is your mum'],
+        ['FATHER', 'Baba 👨', 'He is your dad'],
+        ['SISTER', 'Kız kardeş 👧', 'A girl with the same parents as you'],
+        ['BABY', 'Bebek 👶', 'A very young child'],
+        ['UNCLE', 'Amca, dayı', 'The brother of your mum or dad'],
+        ['AUNT', 'Hala, teyze', 'The sister of your mum or dad'],
+        ['SON', 'Oğul 👦', 'A male child of his parents'],
+        ['COUSIN', 'Kuzen', 'The child of your aunt or uncle'],
+        ['FAMILY', 'Aile 👨‍👩‍👧‍👦', 'Parents and their children'],
+      ],
+    },
 
     // ---------------------------------------------------------------- orta
     {
@@ -247,6 +276,36 @@
         ['STONE', 'Taş 🪨', 'A small piece of rock'],
       ],
     },
+    {
+      id: 'o-mutfak', diff: 'orta', title: 'Mutfakta', emoji: '🍳', target: 7 * 60, ac: true,
+      words: [
+        ['SPOON', 'Kaşık 🥄', 'You eat soup with it'],
+        ['FORK', 'Çatal 🍴', 'It has three or four sharp points; you eat with it'],
+        ['KNIFE', 'Bıçak 🔪', 'You cut food with it'],
+        ['PLATE', 'Tabak 🍽️', 'You put your food on it'],
+        ['GLASS', 'Bardak 🥛', 'You drink water from it'],
+        ['OVEN', 'Fırın', 'You bake a cake in it'],
+        ['KETTLE', 'Su ısıtıcısı, çaydanlık 🫖', 'You boil water in it to make tea'],
+        ['FRIDGE', 'Buzdolabı 🧊', 'It keeps food cold'],
+        ['BOWL', 'Kâse 🥣', 'A deep, round dish for soup or salad'],
+        ['NAPKIN', 'Peçete', 'You clean your mouth with it when you eat'],
+      ],
+    },
+    {
+      id: 'o-spor', diff: 'orta', title: 'Spor', emoji: '🏆', target: 8 * 60,
+      words: [
+        ['FOOTBALL', 'Futbol ⚽', 'Eleven players kick a ball in this game'],
+        ['TENNIS', 'Tenis 🎾', 'You play it with a racket and a small yellow ball'],
+        ['SWIM', 'Yüzmek 🏊', 'To move through water with your arms and legs'],
+        ['GOAL', 'Gol 🥅', 'You score one when the ball goes into the net'],
+        ['TEAM', 'Takım', 'A group of people who play together'],
+        ['RACE', 'Yarış 🏁', 'The fastest person wins it'],
+        ['MEDAL', 'Madalya 🥇', 'A gold, silver or bronze prize'],
+        ['COACH', 'Antrenör', 'This person trains the players'],
+        ['WINNER', 'Kazanan 🏆', 'The person who comes first'],
+        ['JUMP', 'Zıplamak', 'To push yourself up off the ground'],
+      ],
+    },
 
     // ---------------------------------------------------------------- zor
     {
@@ -331,6 +390,23 @@
         ['TOURIST', 'Turist 📸', 'A person who visits a place on holiday'],
         ['DELAY', 'Gecikme, rötar', 'When something happens later than planned'],
         ['GUIDE', 'Rehber', 'A person who shows tourists around a place'],
+      ],
+    },
+    {
+      id: 'z-teknoloji', diff: 'zor', title: 'Teknoloji', emoji: '💻', target: 11 * 60, ac: true,
+      words: [
+        ['COMPUTER', 'Bilgisayar 💻', 'A machine for work, games and the internet'],
+        ['KEYBOARD', 'Klavye ⌨️', 'You type letters with it'],
+        ['SCREEN', 'Ekran 🖥️', 'The flat part where you see pictures and words'],
+        ['PASSWORD', 'Şifre 🔐', 'A secret word you need to log in'],
+        ['BATTERY', 'Pil, batarya 🔋', 'It gives power to your phone'],
+        ['CAMERA', 'Kamera, fotoğraf makinesi 📷', 'You take photos with it'],
+        ['MESSAGE', 'Mesaj 💬', 'A short text you send to someone'],
+        ['ROBOT', 'Robot 🤖', 'A machine that can do jobs for people'],
+        ['PRINTER', 'Yazıcı 🖨️', 'It puts words and pictures on paper'],
+        ['DOWNLOAD', 'İndirmek ⬇️', 'To copy a file from the internet to your device'],
+        ['WEBSITE', 'İnternet sitesi 🌐', 'A group of pages on the internet'],
+        ['INVENT', 'İcat etmek 💡', 'To make something that did not exist before'],
       ],
     },
   ];

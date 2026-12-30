@@ -1,5 +1,5 @@
 /*
- * Kim Nerede? — kat planında kişileri yerleştirip katili bulma oyunu (5 bölüm).
+ * Kim Nerede? — kat planında kişileri yerleştirip katili bulma oyunu (10 bölüm).
  * Bölümler levels.js içinde (window.KimNeredeData); her bölümün tek bir çözümü vardır.
  * Kurallar: her satırda ve her sütunda tam bir kişi; engel eşyaların üstünde durulmaz;
  * katil, kurbanla aynı odadaki tek kişidir.
@@ -96,7 +96,7 @@
     if ((save.v || 1) < 2) { save.prog = {}; save.v = 2; } // ipuçları değişti: eski yarım yerleşimleri at
     const rec = L => save.levels[L.id] || {};
     const normal = LEVELS.filter(L => !L.yb);
-    const unlocked = L => L.yb || normal.indexOf(L) === 0 || !!rec(normal[normal.indexOf(L) - 1]).cleared;
+    const unlocked = L => L.yb || L.ac || normal.indexOf(L) === 0 || !!rec(normal[normal.indexOf(L) - 1]).cleared;
     const audio = makeAudio();
     const sfx = n => { if (save.sound) try { audio[n](); } catch (e) { /* ses yok */ } };
 
@@ -401,7 +401,7 @@
     isNew: true,
     short: 'Kat planında katili bul',
     tags: ['dedektif', 'mantık', 'cinayet', 'gizem', 'bulmaca', 'zeka', 'kat planı', 'yılbaşı'],
-    heroFacts: ['5 bölüm', '4×4’ten 6×6’ya kat planları', 'Her bölümün tek çözümü var', 'Yılbaşı partisi bölümü'],
+    heroFacts: [`${LEVELS.length} bölüm`, '4×4’ten 6×6’ya kat planları', 'Her bölümün tek çözümü var', 'Yılbaşı partisi bölümü'],
     description: 'Bir evde, kitapçıda, pastanede ya da konakta bir cinayet işlendi. Elinde kat planı ve herkesin ifadesi var. Herkesi doğru kareye yerleştir: her satırda ve her sütunda tam bir kişi olur, kimse masanın ya da bitkinin üstünde duramaz. Herkes yerine oturunca kurbanla aynı odada yalnız kalan kişi katildir. 5 bölümün her birinin tek bir çözümü vardır.',
     howTo: [
       'Bir bölüm seç, olayı ve ifadeleri oku.',
