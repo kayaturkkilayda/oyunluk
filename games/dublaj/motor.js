@@ -21,10 +21,10 @@
     // iPhone: sessiz tuşuna takılma, kayıttan sonra sesi ahizeye verme
     function oturum(tip) { try { if (navigator.audioSession) navigator.audioSession.type = tip; } catch (e) { /* desteklenmiyor */ } }
 
-    async function yukle(id, konusmasiz) {
+    async function yukle(id, fonsuz) {
       ac();
       const al = async (d, tur) => { const r = await fetch(`games/dublaj/film/${id}${d}`); if (!r.ok) throw new Error('dosya yok: ' + id + d); return r[tur](); };
-      const [film, orj, fon] = await Promise.all([al('.mp4', 'blob'), al('-orj.mp3', 'arrayBuffer'), konusmasiz ? null : al('-fon.mp3', 'arrayBuffer')]);
+      const [film, orj, fon] = await Promise.all([al('.mp4', 'blob'), al('-orj.mp3', 'arrayBuffer'), fonsuz ? null : al('-fon.mp3', 'arrayBuffer')]);
       if (bitti) return null;
       const c = await Promise.all([ctx.decodeAudioData(orj), fon && ctx.decodeAudioData(fon)]);
       if (bitti) return null;
