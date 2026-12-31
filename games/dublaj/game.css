@@ -1,0 +1,63 @@
+/* Dublaj Stüdyosu — karanlık kayıt odası, krem yazı bandı (tek tema) */
+.db-root { --db-bg: #1d1429; --db-yuz: #2c2040; --db-ink: #f7f0e4; --db-soluk: #bdb0cb; --db-cizgi: #4b3b63; --db-ana: #f2c14e; --db-kirmizi: #ef4058;
+  scroll-margin-top: 72px;   position: absolute; inset: 0; overflow-y: auto; background: var(--db-bg); color: var(--db-ink); font-family: "Nunito", system-ui, sans-serif; }
+.db-root * { box-sizing: border-box; }
+.db-root [hidden] { display: none !important; }
+.db-root button { font-family: inherit; color: inherit; cursor: pointer; }
+.db-root button:disabled { cursor: default; opacity: .45; }
+.db-root :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.db-root a:not(.db-btn) { color: var(--db-ink); }
+.db-screen { max-width: 860px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.db-h { font-size: 1.8rem; }
+.db-lead { margin: 0; max-width: 52ch; }
+.db-not { margin: 0; font-size: .86rem; color: var(--db-soluk); max-width: 75ch; }
+
+.db-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 14px; }
+.db-kart { border: 0; background: none; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 3px; border-radius: 8px; }
+.db-kart img { width: 100%; height: auto; aspect-ratio: 640 / 273; object-fit: cover; border-radius: 8px; background: var(--db-yuz); margin-bottom: 4px; }
+.db-kart:hover img { filter: brightness(1.15); }
+.db-kart b { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.12rem; }
+.db-kart small { font-size: .88rem; color: var(--db-soluk); }
+.db-kart em { font-style: normal; color: var(--db-ana); font-weight: 800; }
+
+.db-top { display: flex; align-items: center; gap: 12px; }
+.db-top h2 { font-size: 1.2rem; min-width: 0; flex: 1; }
+.db-geri { width: 44px; height: 44px; flex: none; border-radius: 10px; border: 2px solid var(--db-cizgi); background: none; font-size: 1.2rem; }
+.db-perde { position: sticky; top: 0; z-index: 2; background: var(--db-bg); }
+.db-ekran { position: relative; aspect-ratio: 854 / 364; background: #000; overflow: hidden; border-radius: 8px 8px 0 0; }
+.db-ekran video { width: 100%; height: 100%; display: block; }
+.db-tuval { position: absolute; inset: 0; width: 100%; height: 100%; background: #0d0a14; object-fit: contain; }
+.db-serit { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -5px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.db-isik { position: absolute; top: 10px; left: 10px; padding: 4px 12px; border-radius: 6px; background: var(--db-kirmizi); color: #fff; font-weight: 800; font-size: .85rem; box-shadow: 0 0 0 calc(var(--s, 0) * 12px) rgba(239,64,88,.45); }
+.db-bant { display: block; width: 100%; height: 46px; background: #f4ead6; border-radius: 0 0 8px 8px; }
+.gosterim .db-ekran, .bitti .db-ekran { aspect-ratio: 854 / 480; border-radius: 8px; }
+.gosterim .db-bant, .bitti .db-bant { display: none; }
+.gosterim .db-panel { visibility: hidden; }
+.db-durum { margin: 0; min-height: 1.5em; text-align: center; font-weight: 800; }
+.db-durum.hata { color: #ff9aa6; }
+
+.db-panel { display: flex; flex-direction: column; gap: 14px; }
+.db-sekme, .db-efekt { display: flex; flex-wrap: wrap; gap: 8px; }
+.db-sekme button, .db-efekt button { min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 2px solid var(--db-cizgi); background: none; font-weight: 800; }
+.db-sekme button[aria-pressed="true"], .db-efekt button[aria-pressed="true"] { background: var(--db-ink); color: var(--db-bg); border-color: var(--db-ink); }
+.db-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.db-liste button { width: 100%; min-height: 48px; padding: 8px 12px; border: 2px solid transparent; border-radius: 10px; background: var(--db-yuz); text-align: left; display: flex; align-items: baseline; gap: 10px; }
+.db-liste button[aria-pressed="true"] { border-color: var(--c); }
+.db-liste b { color: var(--c); flex: none; min-width: 58px; }
+.db-liste span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.db-liste i { font-style: normal; font-weight: 800; color: #8fd694; }
+.db-kayit { display: flex; flex-direction: column; gap: 10px; }
+.db-sira { display: flex; flex-wrap: wrap; gap: 10px; }
+.db-sira > * { flex: 1; }
+.db-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 16px; border-radius: 12px; border: 2px solid transparent; background: var(--db-ink); color: var(--db-bg); font-weight: 800; font-size: 1rem; text-decoration: none; }
+.db-root .db-btn { color: var(--db-bg); }
+.db-root .db-btn.alt { background: none; border-color: var(--db-cizgi); color: var(--db-ink); }
+.db-btn.ana { background: var(--db-ana); }
+.db-root .db-btn.rec { background: var(--db-kirmizi); color: #1a0308; }
+.db-btn i { font-style: normal; }
+.db-top .db-btn { min-height: 44px; padding: 6px 12px; font-size: .92rem; }
+.db-yaz, .db-son label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: .92rem; }
+.db-root input { width: 100%; min-height: 48px; border: 0; border-radius: 10px; padding: 10px 14px; background: #fff; color: #1d1429; font: 700 1rem "Nunito", sans-serif; }
+.db-son { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; border-top: 2px solid var(--db-cizgi); padding-top: 14px; }
+.db-bitti { display: flex; flex-direction: column; gap: 12px; text-align: center; }
+@media (max-width: 560px) { .db-screen { padding: 12px; gap: 10px; } .db-son { grid-template-columns: 1fr; } .db-grid { grid-template-columns: 1fr 1fr; gap: 14px 10px; } .db-kart b { font-size: 1rem; line-height: 1.2; } }
