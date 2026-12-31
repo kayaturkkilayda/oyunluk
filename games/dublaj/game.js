@@ -107,7 +107,7 @@
 
     // ---------- stüdyo ----------
     async function studyo(sahne) {
-      const kendi = !!sahne.dosya, [W, H] = sahne.boyut || [854, 364], KIM = sahne.kimler || window.Dublaj.KIM;
+      const kendi = !!sahne.dosya, [W, H] = sahne.boyut || FILM[sahne.film].boyut || [854, 364], KIM = sahne.kimler || window.Dublaj.KIM;
       const a0 = sahne.kes[0], sure = sahne.kes[1] - a0;
       const satir = sahne.satir.map(r => ({ kim: r.kim, bas: r.bas - a0, son: r.son - a0, orj: r.orj, komik: r.komik, kendi: r.kendi || '', al: null, efekt: 'dogal', buf: null }));
       let metin = kendi ? 'kendi' : 'komik', asil = false, sec = 0, ses = null, mesgul = false, t = 0;
@@ -278,7 +278,7 @@
       async function yukle() {
         durum(kendi ? 'Konuşmalar klibin sesinden ayrılıyor…' : 'Sahne yükleniyor…');
         try {
-          const y = kendi ? await M.klipYukle(sahne.dosya, sahne.kes, satir.map(r => [r.bas, r.son])) : await M.yukle(sahne.id, FILM[sahne.film].konusmasiz);
+          const y = kendi ? await M.klipYukle(sahne.dosya, sahne.kes, satir.map(r => [r.bas, r.son])) : await M.yukle(sahne.id, sahne.satir.every(r => r.sessiz));
           if (!y || e !== ekran) return;
           await M.filmTak(y.film, kendi ? a0 : 0);
           if (e !== ekran) return;
@@ -333,9 +333,9 @@
     category: 'beceri',
     isNew: true,
     short: 'Animasyonu sen seslendir',
-    tags: ['dublaj', 'seslendirme', 'animasyon', 'film', 'replik', 'mikrofon', 'ejderha', 'tavşan', 'komik', 'kendi videon', 'mobil'],
+    tags: ['dublaj', 'seslendirme', 'animasyon', 'film', 'replik', 'mikrofon', 'ejderha', 'tavşan', 'kedi', 'penguen', 'mantar', 'komik', 'kendi videon', 'mobil'],
     heroFacts: [`${SAHNELER.length} sahne`, `${REPLIK} replik`, 'Videonu indir'],
-    description: `İki gerçek animasyon filminden ${SAHNELER.length} sahne, ${REPLIK} replik. Karakterin sesi susar, repliği sen söylersin ve sesin tam o anda filme yerleşir. Filmdeki repliği, komik olanı ya da kendi yazdığını kullan, sesini inceltip kalınlaştır, sonunda dublajlı videonu indir. Cihazındaki bir videoyu da seçip seslendirebilirsin, video siteye yüklenmez.`,
+    description: `${Object.keys(FILM).length} gerçek animasyon filminden ${SAHNELER.length} sahne, ${REPLIK} replik. Karakterin sesi susar, repliği sen söylersin ve sesin tam o anda filme yerleşir. Filmdeki repliği, komik olanı ya da kendi yazdığını kullan, sesini inceltip kalınlaştır, sonunda dublajlı videonu indir. Cihazındaki bir videoyu da seçip seslendirebilirsin, video siteye yüklenmez.`,
     howTo: [
       'Bir sahne seç ve filmin aslını izle.',
       'Bir replik seçip kaydet düğmesine bas. Beyaz çizgi ekranın sağına ulaşınca söylemeye başla, alttaki yazı kırmızı çizgiden geçerken oku.',
