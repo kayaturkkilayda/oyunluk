@@ -1,10 +1,11 @@
 /* Dublaj Stüdyosu — animasyon sahnesini izle, repliği kendi sesinle kaydet, filmi kendi dublajınla seyret. */
 (function () {
   'use strict';
-  const { FILM, KIM, SAHNELER, EFEKT } = window.Dublaj;
+  const { FILM, KIM, SAHNELER, EFEKT, klip: K } = window.Dublaj;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const METIN = { orj: 'Filmdeki', komik: 'Komik', kendi: 'Kendin yaz' };
-  const W = 854, H = 364, ALT = 116, KAPANIS = 2.8; // indirilen videonun ölçüleri ve kapanış yazısı süresi
+  const ALT = 116, KAPANIS = 2.8; // indirilen videoda alt yazı şeridi (piksel) ve kapanış yazısı (sn)
+  const RENK = ['#9fd0ff', '#ff8f6b', '#8fd694', '#f2c14e', '#c9a8f0'];
 
   function mount(root, api) {
     const KEY = api.gameStoreKey, kayit = Object.assign({ biten: {}, ad: '' }, api.store.get(KEY, {}));
@@ -14,7 +15,7 @@
     video.muted = true; video.playsInline = true; video.setAttribute('playsinline', ''); video.setAttribute('muted', ''); video.preload = 'auto';
     const M = window.Dublaj.motor(video);
     const $ = s => el.querySelector(s);
-    let ekran = 0, olu = false, indir = null;
+    let ekran = 0, olu = false, indir = null, klip = null; // klip: oyuncunun seçtiği dosya ve işaretledikleri
     const indirSil = () => { if (indir) URL.revokeObjectURL(indir.url); indir = null; };
     function goster(html, sinif) { M.dur(); indirSil(); ekran++; el.innerHTML = `<div class="db-screen ${sinif}">${html}</div>`; el.scrollTop = 0; el.classList.remove('gosterim', 'bitti'); return ekran; }
     const bagla = (s, f) => { const b = $(s); if (b) b.addEventListener('click', f); };
@@ -22,27 +23,103 @@
 
     // ---------- sahne seçimi ----------
     function menu() {
+      klipSil();
       goster(`<h2 class="db-h">Repliği sen söyle</h2>
         <p class="db-lead">Bir sahne seç, karakterin repliğini kendi sesinle kaydet, sonra filmi senin dublajınla izle.</p>
+        <button type="button" class="db-kendi" id="db-kendi"><b>Kendi klibini seslendir</b><small>Cihazındaki bir videoyu seç, konuşmayı sustur, yerine sen konuş. Video cihazından çıkmaz.</small></button>
         ${Object.keys(FILM).map(k => `<h3 class="db-film">${FILM[k].ad}</h3><div class="db-grid">${SAHNELER.filter(s => s.film === k).map(s => `<button type="button" class="db-kart" data-id="${s.id}"><img src="games/dublaj/film/${s.id}.jpg" alt="" width="640" height="273" loading="lazy"><b>${esc(s.ad)}</b><small>${kisiler(s).map(k => esc(KIM[k].ad)).join(', ')} · ${s.satir.length} replik${kayit.biten[s.id] ? ' · <em>Seslendirdin</em>' : ''}</small></button>`).join('')}</div>`).join('')}
         <p class="db-not">Kayıtların yalnızca bu sayfada durur, hiçbir yere gönderilmez. Görüntüler: ${Object.values(FILM).map(f => `<a href="${f.adres}" target="_blank" rel="noopener">${f.ad}</a> © ${f.yil}, ${f.yapan}, ${f.site}, <a href="${f.lisansAdres}" target="_blank" rel="noopener">${f.lisans}</a>`).join('; ')}. Kesitler kısaltılıp kırpıldı, replikler bizim uyarlamamız.</p>`, 'db-menu');
+      bagla('#db-kendi', klipSec);
       el.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => { M.ac(); studyo(SAHNELER.find(s => s.id === b.dataset.id)); }));
+    }
+
+    // ---------- kendi klibi: dosya seç, konuşma yerlerini basılı tutarak işaretle ----------
+    const klipSil = () => { if (klip) URL.revokeObjectURL(klip.url); klip = null; };
+    function klipSec(hata) {
+      klipSil();
+      const e = goster(`<header class="db-top"><button type="button" class="db-geri" aria-label="Sahnelere dön">←</button><h2>Kendi klibini seslendir</h2></header>
+        <ol class="db-adim"><li>Cihazındaki kısa bir videoyu seç.</li><li>Video oynarken karakter konuştuğu sürece düğmeye basılı tut.</li><li>Yeni repliği yaz ve kendi sesinle kaydet.</li></ol>
+        <label class="db-btn ana db-dosya">Video seç<input type="file" accept="video/*"></label>
+        <p class="db-durum${typeof hata === 'string' ? ' hata' : ''}" role="status">${typeof hata === 'string' ? esc(hata) : ''}</p>
+        <p class="db-not">Video yalnızca bu tarayıcıda açılır, siteye yüklenmez. En fazla ${K.EN_COK_MB} MB. Dublajını paylaşacaksan filmin haklarının sana ait olmayabileceğini unutma.</p>`, 'db-klip');
+      bagla('.db-geri', menu);
+      $('.db-dosya input').addEventListener('change', ev => {
+        const f = ev.target.files[0]; if (!f || e !== ekran) return;
+        if (f.size > K.EN_COK_MB * 1048576) { klipSec(`Bu video ${Math.round(f.size / 1048576)} MB. En fazla ${K.EN_COK_MB} MB olabilir, önce telefonunda kırp.`); return; }
+        klip = { dosya: f, url: URL.createObjectURL(f), isaret: [] };
+        klipIsaretle();
+      });
+    }
+
+    function klipIsaretle() {
+      const e = goster(`<header class="db-top"><button type="button" class="db-geri" aria-label="Başka video seç">←</button><h2>Konuşmaları işaretle</h2></header>
+        <div class="db-perde"><video class="db-kaynak" src="${klip.url}" controls playsinline preload="auto"></video><div class="db-cizelge" aria-hidden="true"></div></div>
+        <button type="button" class="db-btn rec db-tut" id="db-tut">Karakter konuşurken basılı tut</button>
+        <p class="db-durum" role="status">Videoyu oynat. Karakter konuşunca bas, susunca bırak.</p>
+        <div class="db-panel"></div>`, 'db-klip');
+      const v = $('.db-kaynak'), tut = $('#db-tut');
+      const durum = (y, hata) => { const d = $('.db-durum'); if (e === ekran && d) { d.textContent = y; d.classList.toggle('hata', !!hata); } };
+      bagla('.db-geri', () => klipSec());
+      v.addEventListener('error', () => { if (e === ekran) klipSec('Bu video tarayıcıda açılamadı. MP4 biçiminde bir video dene.'); });
+      let ac = null;
+      const cizelge = () => { if (e !== ekran) return; const s = v.duration || 1; $('.db-cizelge').innerHTML = klip.isaret.map(r => `<i style="left:${r.bas / s * 100}%;width:${(r.son - r.bas) / s * 100}%"></i>`).join('') + `<b style="left:${v.currentTime / s * 100}%"></b>`; };
+      v.addEventListener('timeupdate', cizelge); v.addEventListener('loadedmetadata', cizelge);
+      const bas = () => { if (ac !== null || !v.duration) return; if (v.paused) v.play().catch(() => {}); ac = Math.max(0, v.currentTime - .2); tut.classList.add('on'); tut.textContent = 'Konuşuyor, susunca bırak'; };
+      const birak = () => {
+        if (ac === null) return;
+        const a = ac, b = Math.min(v.duration, v.currentTime); ac = null; tut.classList.remove('on'); tut.textContent = 'Karakter konuşurken basılı tut';
+        if (b - a < .5) { durum('Çok kısa oldu. Karakter konuştuğu sürece basılı tut.', true); return; }
+        if (klip.isaret.some(r => a < r.son && b > r.bas)) { durum('Burası zaten işaretli. Önce eski işareti sil.', true); return; }
+        const son = klip.isaret[klip.isaret.length - 1];
+        klip.isaret.push({ bas: a, son: b, ad: son ? son.ad : 'Karakter', yazi: '' }); klip.isaret.sort((x, y) => x.bas - y.bas);
+        durum(`${klip.isaret.length} replik işaretlendi.`); liste();
+      };
+      tut.addEventListener('pointerdown', ev => { ev.preventDefault(); try { tut.setPointerCapture(ev.pointerId); } catch (err) { /* sentetik olay */ } bas(); });
+      ['pointerup', 'pointercancel', 'blur'].forEach(o => tut.addEventListener(o, birak));
+      tut.addEventListener('contextmenu', ev => ev.preventDefault());
+      tut.addEventListener('keydown', ev => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (!ev.repeat) bas(); } });
+      tut.addEventListener('keyup', ev => { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); birak(); } });
+
+      function liste() {
+        cizelge();
+        $('.db-panel').innerHTML = klip.isaret.map((r, i) => `<section class="db-isaret"><div class="db-sira"><label>Kim<input type="text" maxlength="16" data-f="ad" data-n="${i}" value="${esc(r.ad)}" autocomplete="off"></label><span>${r.bas.toFixed(1)} - ${r.son.toFixed(1)} sn</span><button type="button" class="db-btn alt" data-cal="${i}" aria-label="${i + 1}. repliği dinle">▶</button><button type="button" class="db-btn alt" data-sil="${i}" aria-label="${i + 1}. repliği sil">Sil</button></div>
+          <label>Yeni replik<input type="text" maxlength="70" data-f="yazi" data-n="${i}" value="${esc(r.yazi)}" placeholder="Ne desin?" autocomplete="off"></label></section>`).join('') + (klip.isaret.length ? '<button type="button" class="db-btn ana" id="db-gec">Stüdyoya geç</button>' : '');
+        el.querySelectorAll('[data-f]').forEach(x => x.addEventListener('input', () => { klip.isaret[+x.dataset.n][x.dataset.f] = x.value.trim(); }));
+        el.querySelectorAll('[data-sil]').forEach(b => b.addEventListener('click', () => { klip.isaret.splice(+b.dataset.sil, 1); durum('Silindi.'); liste(); }));
+        el.querySelectorAll('[data-cal]').forEach(b => b.addEventListener('click', () => {
+          const r = klip.isaret[+b.dataset.cal]; v.currentTime = r.bas; v.play().catch(() => {});
+          const no = v.dataset.no = String(Math.random());
+          const bak = () => { if (e !== ekran || v.dataset.no !== no) return; if (v.currentTime >= r.son && !v.seeking) v.pause(); else requestAnimationFrame(bak); }; bak();
+        }));
+        bagla('#db-gec', () => {
+          const l = klip.isaret, a = Math.max(0, l[0].bas - 2), b = Math.min(v.duration, l[l.length - 1].son + 1.5);
+          if (b - a > K.EN_UZUN) { durum(`İlk ve son replik arası en fazla ${K.EN_UZUN} saniye olabilir.`, true); return; }
+          const adlar = [...new Set(l.map(r => r.ad || 'Karakter'))], kimler = {};
+          adlar.forEach((x, i) => { kimler['k' + i] = { ad: x, renk: RENK[i % RENK.length] }; });
+          const oran = Math.min(1, 854 / Math.max(v.videoWidth, v.videoHeight)) || 1, cift = x => Math.max(2, Math.round(x * oran / 2) * 2);
+          v.pause(); M.ac();
+          studyo({ id: 'klibim', ad: 'Kendi klibim', dosya: klip.dosya, kes: [a, b], boyut: [cift(v.videoWidth), cift(v.videoHeight)], kimler,
+            satir: l.map(r => ({ kim: 'k' + adlar.indexOf(r.ad || 'Karakter'), bas: r.bas, son: r.son, orj: '', komik: '', kendi: r.yazi })) });
+        });
+      }
+      liste();
     }
 
     // ---------- stüdyo ----------
     async function studyo(sahne) {
+      const kendi = !!sahne.dosya, [W, H] = sahne.boyut || [854, 364], KIM = sahne.kimler || window.Dublaj.KIM;
       const a0 = sahne.kes[0], sure = sahne.kes[1] - a0;
-      const satir = sahne.satir.map(r => ({ kim: r.kim, bas: r.bas - a0, son: r.son - a0, orj: r.orj, komik: r.komik, kendi: '', al: null, efekt: 'dogal', buf: null }));
-      let metin = 'komik', asil = false, sec = 0, ses = null, mesgul = false, t = 0;
-      const e = goster(`<header class="db-top"><button type="button" class="db-geri" aria-label="Sahnelere dön">←</button><h2>${esc(sahne.ad)}</h2><button type="button" class="db-btn alt" id="db-orj" disabled>▶ Filmin aslı</button></header>
-        <div class="db-perde"><div class="db-ekran"><canvas class="db-tuval" width="${W}" height="${H + ALT}" hidden></canvas><i class="db-serit" hidden></i><span class="db-isik" hidden>KAYIT</span></div>
+      const satir = sahne.satir.map(r => ({ kim: r.kim, bas: r.bas - a0, son: r.son - a0, orj: r.orj, komik: r.komik, kendi: r.kendi || '', al: null, efekt: 'dogal', buf: null }));
+      let metin = kendi ? 'kendi' : 'komik', asil = false, sec = 0, ses = null, mesgul = false, t = 0;
+      const e = goster(`<header class="db-top"><button type="button" class="db-geri" aria-label="Geri dön">←</button><h2>${esc(sahne.ad)}</h2><button type="button" class="db-btn alt" id="db-orj" disabled>▶ Filmin aslı</button></header>
+        <div class="db-perde"><div class="db-ekran" style="--w:${W};--h:${H};--alt:${ALT}"><canvas class="db-tuval" width="${W}" height="${H + ALT}" hidden></canvas><i class="db-serit" hidden></i><span class="db-isik" hidden>KAYIT</span></div>
         <canvas class="db-bant" aria-hidden="true"></canvas></div>
         <p class="db-durum" role="status">Sahne yükleniyor…</p>
         <div class="db-panel"></div>`, 'db-studyo');
       $('.db-ekran').prepend(video);
-      bagla('.db-geri', menu); bagla('#db-orj', () => aslini());
+      bagla('.db-geri', kendi ? klipIsaretle : menu); bagla('#db-orj', () => aslini());
       const durum = (y, hata) => { const d = $('.db-durum'); if (e === ekran && d) { d.textContent = y; d.classList.toggle('hata', !!hata); } };
-      const yazi = r => asil ? r.orj : r[metin] || (metin === 'kendi' ? '' : r.orj);
+      const yazi = r => asil && !kendi ? r.orj : r[metin] || (metin === 'kendi' ? '' : r.orj);
 
       // Kayan yazı bandı: metin, söylenmesi gereken anda sabit çizginin altından geçer
       const bant = $('.db-bant'), bg = bant.getContext('2d');
@@ -70,10 +147,10 @@
       function panel() {
         const r = satir[sec], hepsi = satir.every(x => x.al), k = KIM[r.kim];
         $('.db-panel').innerHTML = `
-          <div class="db-sekme" role="group" aria-label="Replik metni">${Object.keys(METIN).map(m => `<button type="button" data-k data-m="${m}" aria-pressed="${m === metin}">${m === 'orj' && FILM[sahne.film].konusmasiz ? 'Sade' : METIN[m]}</button>`).join('')}</div>
+          ${kendi ? '' : `<div class="db-sekme" role="group" aria-label="Replik metni">${Object.keys(METIN).map(m => `<button type="button" data-k data-m="${m}" aria-pressed="${m === metin}">${m === 'orj' && !kendi && FILM[sahne.film].konusmasiz ? 'Sade' : METIN[m]}</button>`).join('')}</div>`}
           <ol class="db-liste">${satir.map((x, i) => `<li><button type="button" data-k data-i="${i}" aria-pressed="${i === sec}" style="--c:${KIM[x.kim].renk}"><b>${esc(KIM[x.kim].ad)}</b><span>${esc(yazi(x) || 'Kendi repliğini yaz')}</span><i>${x.al ? '✓' : ''}</i></button></li>`).join('')}</ol>
           <section class="db-kayit" style="--c:${k.renk}">
-            ${metin === 'kendi' ? `<label class="db-yaz">${esc(k.ad)} ne desin?<input type="text" data-k maxlength="70" value="${esc(r.kendi)}" placeholder="${esc(r.orj)}" autocomplete="off"></label>` : ''}
+            ${metin === 'kendi' ? `<label class="db-yaz">${esc(k.ad)} ne desin?<input type="text" data-k maxlength="70" value="${esc(r.kendi)}" placeholder="${esc(r.orj || 'Yeni repliği yaz')}" autocomplete="off"></label>` : ''}
             <div class="db-sira"><button type="button" class="db-btn rec" id="db-rec"><i>●</i> ${r.al ? 'Yeniden kaydet' : `${esc(k.ad)} için kaydet`}</button>${r.al ? '<button type="button" class="db-btn alt" data-k id="db-dinle">▶ Dinle</button>' : ''}</div>
             ${r.al ? `<div class="db-efekt" role="group" aria-label="Ses efekti">${Object.keys(EFEKT).map(x => `<button type="button" data-k data-e="${x}" aria-pressed="${x === r.efekt}">${EFEKT[x].ad}</button>`).join('')}</div>` : ''}
           </section>
@@ -143,7 +220,8 @@
       async function gala() {
         if (mesgul) return;
         M.dur(); M.ac(); indirSil(); basaSar();
-        const tuval = $('.db-tuval'), g = tuval.getContext('2d'), f = FILM[sahne.film];
+        const imza = kendi ? '' : (x => `${x.ad} © ${x.yil}, ${x.yapan}, ${x.site}, ${x.lisans}`)(FILM[sahne.film]);
+        const tuval = $('.db-tuval'), g = tuval.getContext('2d');
         const perdeAc = () => { tuval.hidden = true; el.classList.remove('gosterim', 'bitti'); };
         const liste = kayitlar(satir), metinler = satir.map(yazi);
         const ciz = z => {
@@ -152,15 +230,15 @@
           const i = satir.findIndex(r => z >= r.bas - .1 && z <= r.son + .3);
           g.textAlign = 'center'; g.textBaseline = 'middle';
           if (i >= 0 && satir[i].al && metinler[i]) { yaz(g, KIM[satir[i].kim].ad, W / 2, H + 26, 18, KIM[satir[i].kim].renk); yaz(g, metinler[i], W / 2, H + 60, 28, '#fff'); }
-          yaz(g, `${f.ad} © ${f.yil}, ${f.yapan}, ${f.site}, ${f.lisans}`, W / 2, H + ALT - 14, 13, '#a79fb5');
+          if (imza) yaz(g, imza, W / 2, H + ALT - 14, 13, '#a79fb5');
         };
         const kapanis = () => {
           g.fillStyle = '#0d0a14'; g.fillRect(0, 0, W, H + ALT); g.textAlign = 'center'; g.textBaseline = 'middle';
-          yaz(g, sahne.ad, W / 2, 130, 44, '#fff');
-          if (kayit.ad) { yaz(g, 'Seslendiren', W / 2, 200, 20, '#f2c14e'); yaz(g, kayit.ad, W / 2, 236, 34, '#fff'); }
-          yaz(g, 'Oyunluk Dublaj Stüdyosu', W / 2, 330, 20, '#fff');
-          yaz(g, `Görüntü ve ortam sesi: ${f.ad} © ${f.yil}, ${f.yapan}, ${f.site}, ${f.lisans}`, W / 2, 410, 15, '#a79fb5');
-          yaz(g, 'Kesit kısaltılıp kırpıldı, replikler yeniden seslendirildi.', W / 2, 434, 15, '#a79fb5');
+          const o = (H + ALT) / 2;
+          if (!kendi) yaz(g, sahne.ad, W / 2, o - 110, 44, '#fff');
+          if (kayit.ad) { yaz(g, 'Seslendiren', W / 2, o - 40, 20, '#f2c14e'); yaz(g, kayit.ad, W / 2, o - 4, 34, '#fff'); }
+          yaz(g, 'Oyunluk Dublaj Stüdyosu', W / 2, o + 90, 20, '#fff');
+          if (imza) { yaz(g, 'Görüntü ve ortam sesi: ' + imza, W / 2, o + 170, 15, '#a79fb5'); yaz(g, 'Kesit kısaltılıp kırpıldı, replikler yeniden seslendirildi.', W / 2, o + 194, 15, '#a79fb5'); }
         };
         kilit(true); el.classList.add('gosterim');
         const cek = M.cekici(tuval); let gizlendi = document.hidden;
@@ -178,7 +256,7 @@
         kilit(false);
         if (!tam) { perdeAc(); return; }
         el.classList.replace('gosterim', 'bitti');
-        kayit.biten[sahne.id] = 1; sakla();
+        if (!kendi) { kayit.biten[sahne.id] = 1; sakla(); }
         durum('');
         $('.db-panel').innerHTML = `<div class="db-bitti"><h2 class="db-h">Dublajın hazır</h2>
           <div class="db-sira" id="db-paylas"></div>
@@ -198,24 +276,26 @@
       }
 
       async function yukle() {
-        durum('Sahne yükleniyor…');
+        durum(kendi ? 'Konuşmalar klibin sesinden ayrılıyor…' : 'Sahne yükleniyor…');
         try {
-          const y = await M.yukle(sahne.id, FILM[sahne.film].konusmasiz);
+          const y = kendi ? await M.klipYukle(sahne.dosya, sahne.kes, satir.map(r => [r.bas, r.son])) : await M.yukle(sahne.id, FILM[sahne.film].konusmasiz);
           if (!y || e !== ekran) return;
-          await M.filmTak(y.film);
+          await M.filmTak(y.film, kendi ? a0 : 0);
           if (e !== ekran) return;
           ses = y;
         } catch (err) {
           if (e !== ekran) return;
-          durum('Sahne yüklenemedi. Bağlantını kontrol et.', true);
+          durum(kendi ? 'Klip açılamadı. Daha kısa bir video dene.' : 'Sahne yüklenemedi. Bağlantını kontrol et.', true);
           $('.db-panel').innerHTML = '<button type="button" class="db-btn" id="db-tekrar">Tekrar dene</button>'; bagla('#db-tekrar', yukle); return;
         }
-        panel(); kilit(false); aslini();
+        panel(); kilit(false);
+        if (ses.sesYok) { durum('Klipte ses bulunamadı. Repliklerini yine de kaydedebilirsin.'); yenile(); } else aslini();
       }
       yukle();
     }
 
-    function yaz(g, s, x, y, boy, renk) { g.fillStyle = renk; g.font = `600 ${boy}px Fredoka, sans-serif`; g.fillText(s, x, y, W - 40); }
+    // x ekranın ortası olduğundan yazı genişliği 2x'i aşmaz
+    function yaz(g, s, x, y, boy, renk) { g.fillStyle = renk; g.font = `600 ${boy}px Fredoka, sans-serif`; g.fillText(s, x, y, x * 2 - 40); }
     function micHatasi(e) {
       const ad = e && e.name;
       if (ad === 'NotAllowedError' || ad === 'SecurityError') return 'Mikrofona izin verilmedi. Tarayıcının site ayarlarından açabilirsin.';
@@ -225,7 +305,7 @@
     }
 
     menu();
-    return { destroy() { if (olu) return; olu = true; ekran++; indirSil(); M.kapat(); el.remove(); } };
+    return { destroy() { if (olu) return; olu = true; ekran++; indirSil(); klipSil(); M.kapat(); el.remove(); } };
   }
 
   function drawCover(cv) {
@@ -253,9 +333,9 @@
     category: 'beceri',
     isNew: true,
     short: 'Animasyonu sen seslendir',
-    tags: ['dublaj', 'seslendirme', 'animasyon', 'film', 'replik', 'mikrofon', 'ejderha', 'tavşan', 'komik', 'mobil'],
+    tags: ['dublaj', 'seslendirme', 'animasyon', 'film', 'replik', 'mikrofon', 'ejderha', 'tavşan', 'komik', 'kendi videon', 'mobil'],
     heroFacts: [`${SAHNELER.length} sahne`, `${REPLIK} replik`, 'Videonu indir'],
-    description: `İki gerçek animasyon filminden ${SAHNELER.length} sahne, ${REPLIK} replik. Karakterin sesi susar, repliği sen söylersin ve sesin tam o anda filme yerleşir. Filmdeki repliği, komik olanı ya da kendi yazdığını kullan, sesini inceltip kalınlaştır, sonunda dublajlı videonu indir.`,
+    description: `İki gerçek animasyon filminden ${SAHNELER.length} sahne, ${REPLIK} replik. Karakterin sesi susar, repliği sen söylersin ve sesin tam o anda filme yerleşir. Filmdeki repliği, komik olanı ya da kendi yazdığını kullan, sesini inceltip kalınlaştır, sonunda dublajlı videonu indir. Cihazındaki bir videoyu da seçip seslendirebilirsin, video siteye yüklenmez.`,
     howTo: [
       'Bir sahne seç ve filmin aslını izle.',
       'Bir replik seçip kaydet düğmesine bas. Beyaz çizgi ekranın sağına ulaşınca söylemeye başla, alttaki yazı kırmızı çizgiden geçerken oku.',

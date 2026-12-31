@@ -78,6 +78,7 @@ Farkı Bul, Düzenle, Dedektif Defteri, Kim Nerede? ve Çengel'de bölüm kaydı
 
 `games/dublaj/`: animasyon sahnesindeki repliği oyuncu söyler, sesi filme yerleşir. `sahneler.js` sahneler ve replikler, `motor.js` eşzamanlı oynatma, kayıt, efekt ve video yazma, `game.js` oyun, `film/` kesitler.
 - Yalnızca açık lisanslı filmler kullanılır, `FILM` kaydındaki künye menüde ve indirilen videoda görünür. Şu anki filmler: Big Buck Bunny (© 2008, Blender Foundation, www.bigbuckbunny.org, CC BY 3.0) ve Sintel (© 2010, Blender Foundation, durian.blender.org, CC BY 3.0). Kesitler kısaltılıp kırpıldı, repliksiz ses üretildi, Türkçe replikler uyarlamadır.
+- "Kendi klibini seslendir" (`klip.js`): oyuncu cihazındaki videoyu seçer, konuşmaları basılı tutarak işaretler; konuşma tarayıcıda klibin sesinden ayrılır. Dosya hiçbir yere gönderilmez, telifli film kesitleri depoya eklenmez.
 - Sahne eklemek: `sahneler.js` içine zamanları (filmin başından saniye) ve replikleri yazın, sonra `python3 tools/dublaj/kes.py <film> <video> <ses> <sahne id>` ile `film/` dosyalarını üretin. Filmde konuşma olmayan bir ana eklenen replikte son değer `true` olur.
 
 ## Yerelde çalıştırma

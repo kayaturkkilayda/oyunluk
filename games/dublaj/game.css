@@ -21,17 +21,38 @@
 .db-kart small { font-size: .88rem; color: var(--db-soluk); }
 .db-kart em { font-style: normal; color: var(--db-ana); font-weight: 800; }
 
+/* kendi klibi */
+.db-kendi { border: 2px dashed var(--db-ana); border-radius: 12px; background: none; padding: 14px 16px; text-align: left; display: flex; flex-direction: column; gap: 3px; }
+.db-kendi b { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 1.15rem; color: var(--db-ana); }
+.db-kendi small { font-size: .92rem; }
+.db-adim { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+.db-dosya { cursor: pointer; position: relative; }
+.db-root .db-dosya input { position: absolute; inset: 0; opacity: 0; min-height: 0; padding: 0; cursor: pointer; }
+.db-dosya:focus-within { outline: 3px solid #fff; outline-offset: 2px; }
+.db-kaynak { display: block; width: 100%; max-height: 44svh; background: #000; border-radius: 8px 8px 0 0; }
+.db-cizelge { position: relative; height: 14px; background: var(--db-ink); border-radius: 0 0 8px 8px; overflow: hidden; }
+.db-cizelge i { position: absolute; top: 0; bottom: 0; background: var(--db-kirmizi); }
+.db-cizelge b { position: absolute; top: 0; bottom: 0; width: 3px; background: #1b1424; }
+.db-root .db-tut { min-height: 64px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.db-root .db-tut.on { background: #fff; }
+.db-isaret { background: var(--db-yuz); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.db-isaret label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: .9rem; }
+.db-isaret .db-sira { align-items: end; flex-wrap: nowrap; }
+.db-isaret .db-sira label { min-width: 0; }
+.db-isaret .db-sira span { flex: none; padding-bottom: 12px; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.db-isaret .db-btn { flex: none; min-height: 48px; padding: 8px 12px; }
+
 .db-top { display: flex; align-items: center; gap: 12px; }
 .db-top h2 { font-size: 1.2rem; min-width: 0; flex: 1; }
 .db-geri { width: 44px; height: 44px; flex: none; border-radius: 10px; border: 2px solid var(--db-cizgi); background: none; font-size: 1.2rem; }
 .db-perde { position: sticky; top: 0; z-index: 2; background: var(--db-bg); }
-.db-ekran { position: relative; aspect-ratio: 854 / 364; background: #000; overflow: hidden; border-radius: 8px 8px 0 0; }
+.db-ekran { position: relative; aspect-ratio: var(--w) / var(--h); width: min(100%, 48svh * var(--w) / var(--h)); margin: 0 auto; background: #000; overflow: hidden; border-radius: 8px 8px 0 0; }
 .db-ekran video { width: 100%; height: 100%; display: block; }
 .db-tuval { position: absolute; inset: 0; width: 100%; height: 100%; background: #0d0a14; object-fit: contain; }
 .db-serit { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -5px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
 .db-isik { position: absolute; top: 10px; left: 10px; padding: 4px 12px; border-radius: 6px; background: var(--db-kirmizi); color: #fff; font-weight: 800; font-size: .85rem; box-shadow: 0 0 0 calc(var(--s, 0) * 12px) rgba(239,64,88,.45); }
 .db-bant { display: block; width: 100%; height: 46px; background: #f4ead6; border-radius: 0 0 8px 8px; }
-.gosterim .db-ekran, .bitti .db-ekran { aspect-ratio: 854 / 480; border-radius: 8px; }
+.gosterim .db-ekran, .bitti .db-ekran { aspect-ratio: var(--w) / calc(var(--h) + var(--alt)); width: min(100%, 60svh * var(--w) / (var(--h) + var(--alt))); border-radius: 8px; }
 .gosterim .db-bant, .bitti .db-bant { display: none; }
 .gosterim .db-panel { visibility: hidden; }
 .db-durum { margin: 0; min-height: 1.5em; text-align: center; font-weight: 800; }
