@@ -22,11 +22,10 @@
 
     // ---------- sahne seçimi ----------
     function menu() {
-      const f = FILM.sintel;
       goster(`<h2 class="db-h">Repliği sen söyle</h2>
         <p class="db-lead">Bir sahne seç, karakterin repliğini kendi sesinle kaydet, sonra filmi senin dublajınla izle.</p>
-        <div class="db-grid">${SAHNELER.map(s => `<button type="button" class="db-kart" data-id="${s.id}"><img src="games/dublaj/film/${s.id}.jpg" alt="" width="640" height="273" loading="lazy"><b>${esc(s.ad)}</b><small>${kisiler(s).map(k => esc(KIM[k].ad)).join(', ')} · ${s.satir.length} replik${kayit.biten[s.id] ? ' · <em>Seslendirdin</em>' : ''}</small></button>`).join('')}</div>
-        <p class="db-not">Kayıtların yalnızca bu sayfada durur, hiçbir yere gönderilmez. Görüntüler: <a href="${f.adres}" target="_blank" rel="noopener">${f.ad}</a> (${f.yil}), © ${f.yapan}, <a href="${f.lisansAdres}" target="_blank" rel="noopener">${f.lisans}</a>. Kesitler kısaltıldı, replikler bizim uyarlamamız.</p>`, 'db-menu');
+        ${Object.keys(FILM).map(k => `<h3 class="db-film">${FILM[k].ad}</h3><div class="db-grid">${SAHNELER.filter(s => s.film === k).map(s => `<button type="button" class="db-kart" data-id="${s.id}"><img src="games/dublaj/film/${s.id}.jpg" alt="" width="640" height="273" loading="lazy"><b>${esc(s.ad)}</b><small>${kisiler(s).map(k => esc(KIM[k].ad)).join(', ')} · ${s.satir.length} replik${kayit.biten[s.id] ? ' · <em>Seslendirdin</em>' : ''}</small></button>`).join('')}</div>`).join('')}
+        <p class="db-not">Kayıtların yalnızca bu sayfada durur, hiçbir yere gönderilmez. Görüntüler: ${Object.values(FILM).map(f => `<a href="${f.adres}" target="_blank" rel="noopener">${f.ad}</a> © ${f.yil}, ${f.yapan}, ${f.site}, <a href="${f.lisansAdres}" target="_blank" rel="noopener">${f.lisans}</a>`).join('; ')}. Kesitler kısaltılıp kırpıldı, replikler bizim uyarlamamız.</p>`, 'db-menu');
       el.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => { M.ac(); studyo(SAHNELER.find(s => s.id === b.dataset.id)); }));
     }
 
@@ -71,7 +70,7 @@
       function panel() {
         const r = satir[sec], hepsi = satir.every(x => x.al), k = KIM[r.kim];
         $('.db-panel').innerHTML = `
-          <div class="db-sekme" role="group" aria-label="Replik metni">${Object.keys(METIN).map(m => `<button type="button" data-k data-m="${m}" aria-pressed="${m === metin}">${METIN[m]}</button>`).join('')}</div>
+          <div class="db-sekme" role="group" aria-label="Replik metni">${Object.keys(METIN).map(m => `<button type="button" data-k data-m="${m}" aria-pressed="${m === metin}">${m === 'orj' && FILM[sahne.film].konusmasiz ? 'Sade' : METIN[m]}</button>`).join('')}</div>
           <ol class="db-liste">${satir.map((x, i) => `<li><button type="button" data-k data-i="${i}" aria-pressed="${i === sec}" style="--c:${KIM[x.kim].renk}"><b>${esc(KIM[x.kim].ad)}</b><span>${esc(yazi(x) || 'Kendi repliğini yaz')}</span><i>${x.al ? '✓' : ''}</i></button></li>`).join('')}</ol>
           <section class="db-kayit" style="--c:${k.renk}">
             ${metin === 'kendi' ? `<label class="db-yaz">${esc(k.ad)} ne desin?<input type="text" data-k maxlength="70" value="${esc(r.kendi)}" placeholder="${esc(r.orj)}" autocomplete="off"></label>` : ''}
@@ -153,15 +152,15 @@
           const i = satir.findIndex(r => z >= r.bas - .1 && z <= r.son + .3);
           g.textAlign = 'center'; g.textBaseline = 'middle';
           if (i >= 0 && satir[i].al && metinler[i]) { yaz(g, KIM[satir[i].kim].ad, W / 2, H + 26, 18, KIM[satir[i].kim].renk); yaz(g, metinler[i], W / 2, H + 60, 28, '#fff'); }
-          yaz(g, `${f.ad} © ${f.yapan}, ${f.lisans}`, W / 2, H + ALT - 14, 13, '#a79fb5');
+          yaz(g, `${f.ad} © ${f.yil}, ${f.yapan}, ${f.site}, ${f.lisans}`, W / 2, H + ALT - 14, 13, '#a79fb5');
         };
         const kapanis = () => {
           g.fillStyle = '#0d0a14'; g.fillRect(0, 0, W, H + ALT); g.textAlign = 'center'; g.textBaseline = 'middle';
           yaz(g, sahne.ad, W / 2, 130, 44, '#fff');
           if (kayit.ad) { yaz(g, 'Seslendiren', W / 2, 200, 20, '#f2c14e'); yaz(g, kayit.ad, W / 2, 236, 34, '#fff'); }
           yaz(g, 'Oyunluk Dublaj Stüdyosu', W / 2, 330, 20, '#fff');
-          yaz(g, `Görüntü ve ortam sesi: ${f.ad} (${f.yil}) © ${f.yapan}, ${f.lisans}`, W / 2, 410, 15, '#a79fb5');
-          yaz(g, 'Kesit kısaltıldı, replikler yeniden seslendirildi.', W / 2, 434, 15, '#a79fb5');
+          yaz(g, `Görüntü ve ortam sesi: ${f.ad} © ${f.yil}, ${f.yapan}, ${f.site}, ${f.lisans}`, W / 2, 410, 15, '#a79fb5');
+          yaz(g, 'Kesit kısaltılıp kırpıldı, replikler yeniden seslendirildi.', W / 2, 434, 15, '#a79fb5');
         };
         kilit(true); el.classList.add('gosterim');
         const cek = M.cekici(tuval); let gizlendi = document.hidden;
@@ -201,7 +200,7 @@
       async function yukle() {
         durum('Sahne yükleniyor…');
         try {
-          const y = await M.yukle(sahne.id);
+          const y = await M.yukle(sahne.id, FILM[sahne.film].konusmasiz);
           if (!y || e !== ekran) return;
           await M.filmTak(y.film);
           if (e !== ekran) return;
@@ -254,9 +253,9 @@
     category: 'beceri',
     isNew: true,
     short: 'Animasyonu sen seslendir',
-    tags: ['dublaj', 'seslendirme', 'animasyon', 'film', 'replik', 'mikrofon', 'ejderha', 'komik', 'mobil'],
+    tags: ['dublaj', 'seslendirme', 'animasyon', 'film', 'replik', 'mikrofon', 'ejderha', 'tavşan', 'komik', 'mobil'],
     heroFacts: [`${SAHNELER.length} sahne`, `${REPLIK} replik`, 'Videonu indir'],
-    description: `Gerçek bir animasyon filminden ${SAHNELER.length} sahne, ${REPLIK} replik. Karakterin sesi susar, repliği sen söylersin ve sesin tam o anda filme yerleşir. Filmdeki repliği, komik olanı ya da kendi yazdığını kullan, sesini inceltip kalınlaştır, sonunda dublajlı videonu indir.`,
+    description: `İki gerçek animasyon filminden ${SAHNELER.length} sahne, ${REPLIK} replik. Karakterin sesi susar, repliği sen söylersin ve sesin tam o anda filme yerleşir. Filmdeki repliği, komik olanı ya da kendi yazdığını kullan, sesini inceltip kalınlaştır, sonunda dublajlı videonu indir.`,
     howTo: [
       'Bir sahne seç ve filmin aslını izle.',
       'Bir replik seçip kaydet düğmesine bas. Beyaz çizgi ekranın sağına ulaşınca söylemeye başla, alttaki yazı kırmızı çizgiden geçerken oku.',

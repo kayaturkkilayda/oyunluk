@@ -1,11 +1,17 @@
 /* Dublaj Stüdyosu — sahneler. Zamanlar filmin başından saniyedir; tools/dublaj/kes.py kesitleri bu listeden üretir.
- * satir: [kim, başlangıç, bitiş, film repliği (Türkçe), komik replik]. sessiz: true = filmde bu anda replik yok, biz ekledik. */
+ * satir: [kim, başlangıç, bitiş, film repliği (Türkçe), komik replik]. sessiz: true = filmde bu anda replik yok, biz ekledik.
+ * FILM.konusmasiz: filmde hiç konuşma yok, repliksiz ses dosyası (-fon) üretilmez. FILM.kirp: kes.py için ffmpeg kırpma süzgeci. */
 (function () {
   'use strict';
   const FILM = {
-    sintel: { ad: 'Sintel', yil: 2010, yapan: 'Blender Foundation', adres: 'https://durian.blender.org/', lisans: 'CC BY 3.0', lisansAdres: 'https://creativecommons.org/licenses/by/3.0/deed.tr' },
+    bbb: { ad: 'Big Buck Bunny', yil: 2008, yapan: 'Blender Foundation', site: 'www.bigbuckbunny.org', adres: 'https://peach.blender.org/about/', lisans: 'CC BY 3.0', lisansAdres: 'https://creativecommons.org/licenses/by/3.0/deed.tr', konusmasiz: true, kirp: 'crop=854:364:0:10' },
+    sintel: { ad: 'Sintel', yil: 2010, yapan: 'Blender Foundation', site: 'durian.blender.org', adres: 'https://durian.blender.org/', lisans: 'CC BY 3.0', lisansAdres: 'https://creativecommons.org/licenses/by/3.0/deed.tr' },
   };
   const KIM = {
+    tavsan: { ad: 'Tavşan', renk: '#9fd0ff' },
+    sincap: { ad: 'Sincap', renk: '#f0a35e' },
+    kizil: { ad: 'Kızıl', renk: '#ff7f73' },
+    kus: { ad: 'Kuş', renk: '#c9a8f0' },
     sintel: { ad: 'Sintel', renk: '#ff8f6b' },
     saman: { ad: 'Şaman', renk: '#f2c14e' },
     pul: { ad: 'Pul', renk: '#8fd694' },
@@ -13,6 +19,38 @@
   };
   const s = (kim, bas, son, orj, komik, sessiz) => ({ kim, bas, son, orj, komik, sessiz: !!sessiz });
   const SAHNELER = [
+    { id: 'gunaydin', ad: 'Tavşan uyanıyor', film: 'bbb', poster: 47, kes: [43, 64.2], satir: [
+      s('tavsan', 44.2, 46.9, 'Aa, sabah mı oldu?', 'Beş dakika daha anne...', true),
+      s('tavsan', 49, 52, 'Oh, ne güzel bir gün!', 'Belim tutuldu, bu yatak değişecek!', true),
+      s('tavsan', 57.6, 60.6, 'Mis gibi orman havası.', 'Bu koku ne? Biri mangal mı yakıyor?', true),
+      s('tavsan', 61.1, 63.8, 'Bugün harika geçecek.', 'Yakıyor ama beni çağırmıyor.', true)] },
+    { id: 'kus', ad: 'Ağaçtaki tanık', film: 'bbb', poster: 385, kes: [377.8, 398], satir: [
+      s('sincap', 378.5, 380.8, 'Nerede bu tavşan?', 'Konum attı, kimse yok!', true),
+      s('sincap', 382, 385.6, 'Şşş! Beni görmedin, tamam mı?', 'Şşş! Sorarlarsa taksi bekliyor dersin.', true),
+      s('kus', 386.1, 389.4, 'Ben hiçbir şey görmedim.', 'Abi ben burada kiracıyım, karışmam.', true),
+      s('sincap', 395, 397.7, 'İşte orada!', 'Buldum! Wifi burada çekiyor!', true)] },
+    { id: 'cete', ad: 'Sincap çetesi', film: 'bbb', poster: 163.3, kes: [149, 169.8], satir: [
+      s('sincap', 152.4, 155.7, 'Şu tavşana bir oyun oynayalım.', 'Kanka, şu tavşanı gruptan atalım.', true),
+      s('tavsan', 156.4, 160.7, 'Kim var orada? Sizi duyabiliyorum.', 'Kulaklarım bu kadar büyük, sizi duymayacak mıyım?', true),
+      s('kizil', 162.9, 165.7, 'Eyvah, bizi duydu!', 'Eyvah, ekran görüntüsü almış!', true),
+      s('tavsan', 166, 167.9, 'Çok ayıp.', 'Hepsini okudum.', true)] },
+    { id: 'elma', ad: 'Düşen elma', film: 'bbb', poster: 94.2, kes: [79.8, 97.4], satir: [
+      s('tavsan', 82.6, 85.9, 'Şey, arkadaş olalım mı?', 'Şey, hesabı ortak ödesek olur mu?', true),
+      s('tavsan', 87.6, 90, 'Aa, bir elma düştü.', 'Ben bunu sipariş etmedim.', true),
+      s('tavsan', 92.8, 95.9, 'Bana afiyet olsun!', 'Diyete pazartesi başlıyorum, söz!', true)] },
+    { id: 'kelebek', ad: 'Kelebeği rahat bırak', film: 'bbb', poster: 193.4, kes: [186.2, 200], satir: [
+      s('sincap', 187, 189, 'Vay, kelebeğe bak.', 'Bu bana görüldü attı.', true),
+      s('sincap', 192, 194.8, 'Şimdi görürsün!', 'O zaman takipten çıkıyorum!', true),
+      s('tavsan', 196.8, 199.6, 'Hayır! Yapma!', 'Dur! Bir çay koyalım, konuşuruz!', true)] },
+    { id: 'plan', ad: 'Tavşanın planı', film: 'bbb', poster: 283, kes: [265.8, 285], satir: [
+      s('tavsan', 266.8, 269.8, 'Tamam, bir planım var.', 'Videosunu izledim, çok kolaymış.', true),
+      s('tavsan', 270.2, 272.8, 'Bu ip işimi görür.', 'Bel ölçüm hiç değişmemiş!', true),
+      s('tavsan', 281, 284.6, 'Artık hazırım.', 'Makyajım da tamam. Şimdi korkun!', true)] },
+    { id: 'yakala', ad: 'Yakalandın', film: 'bbb', poster: 458.3, kes: [446, 460.9], satir: [
+      s('sincap', 446.9, 449.8, 'İmdat! Düşüyorum!', 'Anne! Benim sigortam yok!', true),
+      s('sincap', 453, 456, 'Oh, kurtuldum.', 'Oh, neyse ki kimse görmedi.', true),
+      s('tavsan', 456.4, 458.8, 'Yakaladım seni.', 'Nakit mi, kart mı?', true),
+      s('sincap', 459.1, 460.7, 'Özür dilerim!', 'Taksit var mı?', true)] },
     { id: 'cati', ad: 'Çatıdaki ejderha', film: 'sintel', poster: 281, kes: [263.6, 284], satir: [
       s('sintel', 264.8, 266.6, 'Pul?', 'Pul? Neredesin?'),
       s('sintel', 275, 278.4, 'Uçtun mu sen? Aferin sana!', 'İn oradan, komşular bakıyor!', true),

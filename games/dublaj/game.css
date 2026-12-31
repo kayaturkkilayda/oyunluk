@@ -12,6 +12,7 @@
 .db-lead { margin: 0; max-width: 52ch; }
 .db-not { margin: 0; font-size: .86rem; color: var(--db-soluk); max-width: 75ch; }
 
+.db-film { font-size: 1.15rem; margin-top: 4px; }
 .db-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 14px; }
 .db-kart { border: 0; background: none; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 3px; border-radius: 8px; }
 .db-kart img { width: 100%; height: auto; aspect-ratio: 640 / 273; object-fit: cover; border-radius: 8px; background: var(--db-yuz); margin-bottom: 4px; }
