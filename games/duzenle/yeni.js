@@ -143,6 +143,8 @@
       ${[[13, 13], [W - 13, 13], [13, H - 13], [W - 13, H - 13]].map(([x, y]) => C(x, y, 5, SILVER, EDGE)).join('')}`;
   }
 
+  DZ.kit = { R, C, E, P, L, S, RS, heart, box, drawer, crateBox, EDGE, GLOSS, DOME, GOLD, SILVER, TOP, CYL, CYLV }; // yeni50.js de kullanır
+
   const row = (k, vs, x, y, dx, r) => vs.map((v, i) => Object.assign({ k, v, x: x + i * dx, y }, r ? { r } : null));
   DZ.LEVELS.push(
     {

@@ -32,5 +32,15 @@ window.BocekDivaSes = {
  "0|Dolmuş kaçıyor abi, koş koş!": "abi-fc80212d85.mp3?v=g3",
  "1|Önden ben binerim, divaya öncelik.": "diva-8f89d57a8f.mp3?v=g3",
  "0|Gala finali abi, bütün mahalle bizi izliyor!": "abi-df13532ac1.mp3?v=g3",
- "1|Bu gece benim gecem, ışıklar bana!": "diva-1438600a8b.mp3?v=g3"
+ "1|Bu gece benim gecem, ışıklar bana!": "diva-1438600a8b.mp3?v=g3",
+ "0|Burası sauna mı hamam mı abi, kavrulduk!": "abi-9c63c79955.mp3?v=g3",
+ "1|Buhar cildime iyi gelir ama saçıma değil.": "diva-64a1d3b54a.mp3?v=g3",
+ "0|Flaşlar patlıyor abi, gözüm kamaştı!": "abi-39b629f6f6.mp3?v=g3",
+ "1|Kırmızı halıda yürümek benim işim.": "diva-dd86104443.mp3?v=g3",
+ "0|Ameliyathaneye girdik abi, sakin ol, nefes al!": "abi-09f0ea8472.mp3?v=g3",
+ "1|Burası çok steril, bana göre değil.": "diva-1d82169074.mp3?v=g3",
+ "0|Borudan aşağı mı ineceğiz abi, kaydırak gibi!": "abi-0fd6fc4b2a.mp3?v=g3",
+ "1|Ben yere iner miyim? Sahne aşağıdaysa inerim.": "diva-dc33b28cd4.mp3?v=g3",
+ "0|Depoda ilaç dökülmüş abi, yerler mor mor!": "abi-3111907fe8.mp3?v=g3",
+ "1|Ben ilaçtan korkmam, en tepeye çıkıyorum.": "diva-0db7fa36e2.mp3?v=g3"
 };

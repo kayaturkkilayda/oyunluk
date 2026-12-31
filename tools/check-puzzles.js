@@ -4,7 +4,9 @@
  */
 const path = require('path');
 require(path.join(__dirname, '../games/dedektif-defteri/cases.js'));
+require(path.join(__dirname, '../games/dedektif-defteri/cases-50.js'));
 require(path.join(__dirname, '../games/kim-nerede/levels.js'));
+require(path.join(__dirname, '../games/kim-nerede/levels-50.js'));
 const DD = globalThis.DedektifData, KN = globalThis.KimNeredeData;
 const { human } = require('./kn-human.js');
 let fail = 0;

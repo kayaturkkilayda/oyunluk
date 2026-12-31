@@ -170,6 +170,17 @@
     viewHome('tum', q);
   }
 
+  // Küçük resim gibi ağır çizimleri öğe ekrana yaklaşınca, sırayla yapar. gecerli() false ise atlar.
+  let gozcu = null; const sira = [];
+  function tembel(el, ciz, gecerli = () => el.isConnected) {
+    const bosalt = () => { const x = sira.shift(); if (!x) return; if (x.gecerli()) try { x.ciz(); } catch (e) { console.warn(e); } if (sira.length) setTimeout(bosalt, 0); };
+    const ekle = x => { sira.push(x); if (sira.length === 1) setTimeout(bosalt, 0); };
+    if (!window.IntersectionObserver) { ekle({ ciz, gecerli }); return; }
+    if (!gozcu) gozcu = new IntersectionObserver(l => l.forEach(g => { if (!g.isIntersecting) return; gozcu.unobserve(g.target); const x = g.target._tembel; delete g.target._tembel; if (x) ekle(x); }), { rootMargin: '500px 0px' });
+    el._tembel = { ciz, gecerli }; gozcu.observe(el);
+  }
+  Portal.tembel = tembel;
+
   function init() {
     games.sort((a, b) => (playable(b) - playable(a)) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
     const search = $('#search');

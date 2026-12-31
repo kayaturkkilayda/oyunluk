@@ -14,7 +14,8 @@
 .ts-note { margin: 0; font-size: .85rem; opacity: .8; }
 
 /* menü */
-.ts-decks { display: flex; flex-wrap: wrap; gap: 8px; }
+.ts-sayi { margin: 0 0 -6px; font-size: .85rem; font-weight: 700; opacity: .85; }
+.ts-decks { display: flex; flex-wrap: wrap; gap: 8px; max-height: 228px; overflow-y: auto; overscroll-behavior: contain; padding: 8px; border: 2px solid var(--ts-line); border-radius: 14px; }
 .ts-deck { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 2px solid var(--ts-line); background: none; color: inherit; font-weight: 800; display: flex; gap: 8px; align-items: center; }
 .ts-deck i { font-style: normal; }
 .ts-deck[aria-pressed="true"] { background: var(--ts-paper); color: var(--ts-ink); border-color: var(--ts-paper); }

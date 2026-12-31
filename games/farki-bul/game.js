@@ -1213,6 +1213,9 @@
     { id: 'yb-meydan', name: 'Karlı Yılbaşı Meydanı', diff: 'Zor', scene: 'ybmeydan', seed: 1231, minS: 30, par: 110, yb: true },
   ];
 
+  // ek bölümler: sahneler-50.js
+  if (window.FarkiBulEk) window.FarkiBulEk({ SCENES, LEVELS, SWAP, PAL, W, H, builder, em, pick, between, skyGrad, hill, dots, poly, circ, rrect, ell });
+
   function mutations(o) {
     const k = K[o.k], out = ['remove', 'add', 'scale'];
     if (k.colors) out.push('color');
@@ -1405,10 +1408,8 @@
         </div>`;
       const btns = [...root.querySelectorAll('.fb-level')];
       btns.forEach(b => b.addEventListener('click', () => { audio.unlock(); startLevel(+b.dataset.i); }));
-      // küçük resimleri sırayla çiz (açılışı bekletmesin)
-      let k = 0;
-      const step = () => { if (!root.isConnected || play || k >= btns.length) return; drawThumb(LEVELS[+btns[k].dataset.i], btns[k].querySelector('canvas')); k++; setTimeout(step, 0); };
-      step();
+      // küçük resimler görününce sırayla çizilir (açılışı bekletmesin)
+      btns.forEach(b => Portal.tembel(b, () => drawThumb(LEVELS[+b.dataset.i], b.querySelector('canvas')), () => !play && b.isConnected));
       const rb = root.querySelector('[data-reset]');
       let armed = 0;
       rb.addEventListener('click', () => {
@@ -1676,9 +1677,9 @@
     title: 'Farkı Bul',
     category: 'sakli-nesne',
     isNew: true,
-    short: '32 bölüm, 7 fark',
+    short: `${LEVELS.length} bölüm, 7 fark`,
     tags: ['fark bulma', '7 fark', 'dikkat', 'resim', 'bulmaca', 'tek oyunculu', 'mobil'],
-    heroFacts: ['32 bölüm', 'Her resimde 7 fark', 'İpucu ve kombo', 'Mobilde de oynanır'],
+    heroFacts: [`${LEVELS.length} bölüm`, 'Her resimde 7 fark', 'İpucu ve kombo', 'Mobilde de oynanır'],
     description: 'Yan yana duran iki resim ilk bakışta aynı görünür, ama aralarında tam 7 fark var. Çiftlikten su altına, karlı köyden uzaya ve gece şehrine, lunaparktan kutba, korsan koyundan dinozor vadisine kadar 25 bölümde rengi değişen, kaybolan, yön değiştiren ya da büyüyüp küçülen şeyleri yakala. Bölümler ilerledikçe farklar küçülür ve zorlaşır.',
     howTo: [
       'Bölüm listesinden açık bir bölüm seç.',
@@ -1698,5 +1699,5 @@
     mount,
   });
   // test ve hata ayıklama için
-  window.__farkiBul = { LEVELS, buildLevel };
+  window.__farkiBul = { LEVELS, buildLevel, drawThumb };
 })();

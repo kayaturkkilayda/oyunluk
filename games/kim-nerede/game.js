@@ -401,7 +401,7 @@
     isNew: true,
     short: 'Kat planında katili bul',
     tags: ['dedektif', 'mantık', 'cinayet', 'gizem', 'bulmaca', 'zeka', 'kat planı', 'yılbaşı'],
-    heroFacts: [`${LEVELS.length} bölüm`, '4×4’ten 6×6’ya kat planları', 'Her bölümün tek çözümü var', 'Yılbaşı partisi bölümü'],
+    heroFacts: [`${LEVELS.length} bölüm`, '4×4’ten 7×7’ye kat planları', 'Her bölümün tek çözümü var', 'Yılbaşı partisi bölümü'],
     description: 'Bir evde, kitapçıda, pastanede ya da konakta bir cinayet işlendi. Elinde kat planı ve herkesin ifadesi var. Herkesi doğru kareye yerleştir: her satırda ve her sütunda tam bir kişi olur, kimse masanın ya da bitkinin üstünde duramaz. Herkes yerine oturunca kurbanla aynı odada yalnız kalan kişi katildir. 5 bölümün her birinin tek bir çözümü vardır.',
     howTo: [
       'Bir bölüm seç, olayı ve ifadeleri oku.',

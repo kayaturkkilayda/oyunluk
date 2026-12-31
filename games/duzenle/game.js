@@ -186,10 +186,10 @@
           ${LEVELS.some(L => L.yb) ? `<h3 class="dz-group dz-display">🎄 Yılbaşı bölümü <small>Hemen açık!</small></h3>` : ''}
           <div class="dz-levels">
             ${LEVELS.map((L, i) => i).sort((a, b) => (LEVELS[b].yb ? 1 : 0) - (LEVELS[a].yb ? 1 : 0)).map((i, k, arr) => {
-              const L = LEVELS[i], r = rec(i), open = unlocked(i), D = drawersOf(L)[0], n = drawersOf(L).length;
+              const L = LEVELS[i], r = rec(i), open = unlocked(i), n = drawersOf(L).length;
               const split = !L.yb && k > 0 && LEVELS[arr[k - 1]].yb ? `</div><h3 class="dz-group dz-display">Tüm bölümler</h3><div class="dz-levels">` : '';
               return `${split}<button class="dz-level${open ? '' : ' locked'}${L.yb ? ' yb' : ''}" data-go="${i}" ${open ? '' : 'disabled'} aria-label="${L.yb ? 'Yılbaşı' : i + 1 + '.'} bölüm: ${L.name}${open ? '' : ', kilitli'}">
-                <span class="dz-thumb"><svg viewBox="-20 -20 ${L.W + 40} ${L.H + 40}" aria-hidden="true">${finishedMarkup(D, !!r.done)}</svg>${open ? '' : '<span class="dz-lock">🔒</span>'}${n > 1 ? `<span class="dz-layers">${n} çekmece</span>` : ''}</span>
+                <span class="dz-thumb"><svg viewBox="-20 -20 ${L.W + 40} ${L.H + 40}" aria-hidden="true"></svg>${open ? '' : '<span class="dz-lock">🔒</span>'}${n > 1 ? `<span class="dz-layers">${n} çekmece</span>` : ''}</span>
                 <span class="dz-level-num">${numOf(L, i)}</span>
                 <span class="dz-level-name dz-display">${L.name}</span>
                 <span class="dz-level-sub">${open ? (r.done ? `<span class="dz-stars">${starsHTML(r.stars || 0)}</span>` : `${L.short} · ${allSlots(L).length} eşya`) : 'Önceki bölümü bitir'}</span>
@@ -198,7 +198,11 @@
           </div>
           <div class="dz-map-foot"><button class="dz-link" data-act="reset" type="button">İlerlemeyi sıfırla</button></div>
         </div>`;
-      view.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => startLevel(+b.dataset.go)));
+      view.querySelectorAll('[data-go]').forEach(b => {
+        const i = +b.dataset.go;
+        b.addEventListener('click', () => startLevel(i));
+        Portal.tembel(b, () => { b.querySelector('.dz-thumb svg').innerHTML = finishedMarkup(drawersOf(LEVELS[i])[0], !!rec(i).done); }, () => !play && b.isConnected);
+      });
       view.querySelector('[data-act="reset"]').addEventListener('click', () => {
         modal(`<h3 class="dz-display">Sıfırlansın mı?</h3><p>Tüm yıldızlar ve açılan bölümler silinir.</p>
           <div class="dz-actions"><button class="dz-btn alt" data-m="no">Vazgeç</button><button class="dz-btn" data-m="yes">Sıfırla</button></div>`,

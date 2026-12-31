@@ -1769,6 +1769,9 @@
     },
   };
 
+  // ek bölümler: bolumler-50.js
+  if (window.AdaEk) window.AdaEk({ LEVELS, PAINTERS, pick, between, speckle, blob, waves, palm, umbrella, planks, crate, barrel, tree, pine });
+
   // ---------------------------------------------------------------- bölüm düzeni
   const layoutCache = new Map();
   function buildLayout(L) {
@@ -1799,6 +1802,8 @@
     layoutCache.set(L.id, res);
     return res;
   }
+
+  const adet = L => L.targets.reduce((s, t) => s + t[1], 0); // aranacak eşya sayısı (yerleşimi kurmadan)
 
   const bgCache = new Map();
   const xmasOn = () => !!(window.Portal && Portal.xmas && Portal.xmas.on);
@@ -1861,7 +1866,7 @@
     const persist = () => api.store.set(KEY, save);
     const lvlSave = L => (save.levels[L.id] = save.levels[L.id] || { found: [], time: 0, score: 0, hintsUsed: 0, misses: 0, done: false, stars: 0 });
     const cleared = L => { const s = save.levels[L.id] || {}; return !!(s.cleared || s.done); };
-    const chain = L => L.yb ? 'yb' : L.taze ? 't' : L.gundem ? 'g' : L.yeni ? 'y' : 'a'; // her zincirin ilk bölümü baştan açık
+    const chain = L => L.yb ? 'yb' : L.kesif ? 'k' : L.taze ? 't' : L.gundem ? 'g' : L.yeni ? 'y' : 'a'; // her zincirin ilk bölümü baştan açık
     const unlocked = i => i === 0 || LEVELS[i].yb || chain(LEVELS[i]) !== chain(LEVELS[i - 1]) || cleared(LEVELS[i - 1]);
     const audio = makeAudio();
     const sfx = (name, arg) => { if (save.sound) try { audio[name](arg); } catch (e) { /* ses kapalı */ } };
@@ -1877,9 +1882,10 @@
     const on = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); cleanups.push(() => el.removeEventListener(ev, fn, opt)); };
 
     // ---------------- harita
-    const grp = L => L.yb ? 0 : L.taze ? 1 : L.gundem ? 2 : L.yeni ? 3 : 4;
+    const grp = L => L.yb ? 0 : L.kesif ? 1 : L.taze ? 2 : L.gundem ? 3 : L.yeni ? 4 : 5;
     const GROUP_HEADS = [
       `<h3 class="ad-group ad-display">🎄 Yılbaşı bölümleri <small>Hepsi açık, kar yağıyor!</small></h3>`,
+      `<h3 class="ad-group ad-display">🗺️ Büyük keşif <small>50 yepyeni sahne, kolaydan uzmana. İlki hemen açık!</small></h3>`,
       `<h3 class="ad-group ad-display">🆕 Son eklenen bölümler <small>Kütüphaneden uzaya 5 yeni sahne. İlki hemen açık!</small></h3>`,
       `<h3 class="ad-group ad-display">🔥 Gündem bölümleri <small>Kız grubu Pırıltı, crush krizleri ve viral tatlılar. İlki hemen açık!</small></h3>`,
       `<h3 class="ad-group ad-display">✨ Yeni bölümler <small>İlki hemen açık, hamam böcekleri seni bekliyor!</small></h3>`,
@@ -1887,8 +1893,8 @@
     ];
     function showMap() {
       stopPlay();
-      const totalAll = LEVELS.reduce((s, L) => s + buildLayout(L).total, 0);
-      const foundAll = LEVELS.reduce((s, L) => s + (cleared(L) ? buildLayout(L).total : ((save.levels[L.id] || {}).found || []).length), 0);
+      const totalAll = LEVELS.reduce((s, L) => s + adet(L), 0);
+      const foundAll = LEVELS.reduce((s, L) => s + (cleared(L) ? adet(L) : ((save.levels[L.id] || {}).found || []).length), 0);
       root.innerHTML = `
         <div class="ad-map">
           <div class="ad-map-head">
@@ -1897,7 +1903,7 @@
           </div>
           <div>
             ${LEVELS.map((L, i) => ({ L, i })).sort((a, b) => grp(a.L) - grp(b.L)).map(({ L, i }, n, arr) => {
-              const s = save.levels[L.id] || {}, tot = buildLayout(L).total, f = (s.found || []).length, open = unlocked(i);
+              const s = save.levels[L.id] || {}, tot = adet(L), f = (s.found || []).length, open = unlocked(i);
               const stars = s.stars || 0;
               const split = n === 0 || grp(arr[n - 1].L) !== grp(L) ? `${n ? '</div>' : ''}${GROUP_HEADS[grp(L)]}<div class="ad-levels">` : '';
               return `${split}<button class="ad-level${L.yb ? ' yb' : ''}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="${L.name}${open ? '' : ' (kilitli)'}">
@@ -1914,8 +1920,7 @@
           <div class="ad-map-foot"><button class="ad-link" data-reset>İlerlemeyi sıfırla</button></div>
         </div>`;
       root.querySelectorAll('.ad-level').forEach(b => {
-        const L = LEVELS[+b.dataset.i];
-        drawThumb(L, b.querySelector('canvas'));
+        Portal.tembel(b, () => drawThumb(LEVELS[+b.dataset.i], b.querySelector('canvas')), () => !play && b.isConnected);
         b.addEventListener('click', () => { audio.unlock(); startLevel(+b.dataset.i); });
       });
       const rb = root.querySelector('[data-reset]');
@@ -2364,15 +2369,16 @@
   }
 
   // ---------------------------------------------------------------- kayıt
+  window.__ada = { LEVELS };
   Portal.register({
     slug: 'ada-dedektifi',
     title: 'Ada Dedektifi',
     category: 'sakli-nesne',
     featured: true,
     isNew: true,
-    short: '37 bölüm, 1450+ eşya',
+    short: `${LEVELS.length} bölüm, ${Math.floor(LEVELS.reduce((s, L) => s + adet(L), 0) / 100) * 100}+ eşya`,
     tags: ['saklı nesne', 'ada', 'bulmaca', 'dikkat', 'tek oyunculu', 'mobil'],
-    heroFacts: ['37 bölüm', '1450+ saklı eşya', 'İpucu ve kombo', 'Mobilde de oynanır'],
+    heroFacts: [`${LEVELS.length} bölüm`, `${Math.floor(LEVELS.reduce((s, L) => s + adet(L), 0) / 100) * 100}+ saklı eşya`, 'İpucu ve kombo', 'Mobilde de oynanır'],
     description: 'Tropik bir adada dedektiflik yap. Kumsaldan mercan resifine, gizli mağaradan şelale vadisine, volkan eteğinden fırtınalı bir deniz fenerine, batık bir gemiden hamam böceklerinin bastığı bir hamama kadar kalabalık sahnelerde saklanan eşyaları bul. Gündem bölümlerinde kurgusal kız grubu Pırıltı\'nın kulisine gir, crush krizini çöz, bilet kuyruğunda bekle ve viral tatlı kafesinde video çek: toplam otuz bölüm. Bölümleri bitirdikçe yeni yerlerin kilidi açılır.',
     howTo: [
       'Haritadan açık bir bölüm seç.',
