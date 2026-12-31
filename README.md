@@ -74,6 +74,12 @@ Farkı Bul, Düzenle, Dedektif Defteri, Kim Nerede? ve Çengel'de bölüm kaydı
 - "Kendi kelimeni sor": aynı cihazda 2-8 kişi ya da `oda.js` ile çevrimiçi 2-12 kişi (6 harfli kod ya da `?oda=KOD#oyun-ters-ses` bağlantısı). Çevrimiçi mesajlar oda kodundan türetilen anahtarla şifrelenip herkese açık MQTT aktarıcılarından geçer; kuranın sayfası sunucudur ve odayı `depo.js` ile (IndexedDB, 1 gün) yedekler. İki mod var: "Sırayla" ve "Ofis Ortamı" (herkes 5 kelimeye kadar söyler, hepsi karışır, ard arda tahmin edilir). Artifact sayfasında çevrimiçi çalışmaz. Test için `window.TS_BROKERS` ve `window.TS_MQTT_URL` değiştirilebilir. Yazılan tahmin, soranın yazdığı kelimeyle `yakinlik()` ile karşılaştırılır; doğru 2, kimse bilemezse en yakın 1 puan.
 - Mikrofon yalnızca `https` ya da `localhost` adreslerinde açılır. Artifact sayfasında `capabilities: {microphone: {}}` gerekir.
 
+## Dublaj Stüdyosu
+
+`games/dublaj/`: animasyon sahnesindeki repliği oyuncu söyler, sesi filme yerleşir. `sahneler.js` sahneler ve replikler, `motor.js` eşzamanlı oynatma, kayıt, efekt ve video yazma, `game.js` oyun, `film/` kesitler.
+- Yalnızca açık lisanslı filmler kullanılır, `FILM` kaydındaki künye menüde ve indirilen videoda görünür. Şu anki film: Sintel (2010), © Blender Foundation, https://durian.blender.org/, CC BY 3.0. Kesitler kısaltıldı, repliksiz ses üretildi, Türkçe replikler uyarlamadır.
+- Sahne eklemek: `sahneler.js` içine zamanları (filmin başından saniye) ve replikleri yazın, sonra `python3 tools/dublaj/kes.py <video> <ses> <sahne id>` ile `film/` dosyalarını üretin. Filmde konuşma olmayan bir ana eklenen replikte son değer `true` olur.
+
 ## Yerelde çalıştırma
 ```
 python3 -m http.server 8000
