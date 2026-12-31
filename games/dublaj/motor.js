@@ -11,7 +11,7 @@
   };
 
   window.Dublaj.motor = function (video) {
-    let ctx = null, calisan = null, bitti = false, adres = null, akis = null;
+    let ctx = null, calisan = null, bitti = false, adres = null, kayma = 0, akis = null;
 
     function ac() {
       if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -21,22 +21,26 @@
     // iPhone: sessiz tuşuna takılma, kayıttan sonra sesi ahizeye verme
     function oturum(tip) { try { if (navigator.audioSession) navigator.audioSession.type = tip; } catch (e) { /* desteklenmiyor */ } }
 
-    async function yukle(id) {
+    async function yukle(id, konusmasiz) {
       ac();
       const al = async (d, tur) => { const r = await fetch(`games/dublaj/film/${id}${d}`); if (!r.ok) throw new Error('dosya yok: ' + id + d); return r[tur](); };
-      const [film, orj, fon] = await Promise.all([al('.mp4', 'blob'), al('-orj.mp3', 'arrayBuffer'), al('-fon.mp3', 'arrayBuffer')]);
+      const [film, orj, fon] = await Promise.all([al('.mp4', 'blob'), al('-orj.mp3', 'arrayBuffer'), konusmasiz ? null : al('-fon.mp3', 'arrayBuffer')]);
       if (bitti) return null;
-      const c = await Promise.all([ctx.decodeAudioData(orj), ctx.decodeAudioData(fon)]);
+      const c = await Promise.all([ctx.decodeAudioData(orj), fon && ctx.decodeAudioData(fon)]);
       if (bitti) return null;
-      return { film, orj: c[0], fon: c[1] };
+      return { film, orj: c[0], fon: c[1] || c[0] };
     }
-    /** Görüntüyü bağlar. Bütün dosya bellekte olduğu için sarma beklemez. */
-    function filmTak(blob) {
+    /** Oyuncunun kendi dosyasından kesit: {film, orj, fon, sesYok}. */
+    async function klipYukle(dosya, kes, pencere) { ac(); const s = await window.Dublaj.klip.sesHazirla(ctx, dosya, kes, pencere); return bitti ? null : Object.assign({ film: dosya }, s); }
+    /** Görüntüyü bağlar. Bütün dosya bellekte olduğu için sarma beklemez. bas: kesitin dosya içindeki başlangıcı (sn). */
+    function filmTak(blob, bas = 0) {
+      kayma = bas;
       if (adres) URL.revokeObjectURL(adres);
       adres = URL.createObjectURL(blob);
       return new Promise((coz, red) => { video.onloadeddata = () => coz(); video.onerror = () => red(new Error('görüntü açılamadı')); video.src = adres; video.load(); });
     }
-    function sar(t) {
+    function sar(z) {
+      const t = z + kayma;
       return new Promise(coz => {
         if (Math.abs(video.currentTime - t) < 0.01 && video.readyState >= 2) return coz();
         const son = () => { clearTimeout(z); video.removeEventListener('seeked', son); coz(); };
@@ -86,7 +90,7 @@
       }
       try { await video.play(); } catch (e) { if (!ben.bitti) { ben.dur(false); throw e; } }
       if (ben.bitti) { video.pause(); return soz; }
-      const g0 = video.currentTime, a0 = ctx.currentTime;
+      const g0 = video.currentTime - kayma, a0 = ctx.currentTime;
       const saat = () => g0 + ctx.currentTime - a0;
       if (ses) {
         oturum('playback');
@@ -97,7 +101,7 @@
       const adim = () => {
         if (ben.bitti) return;
         const t = saat();
-        if (!video.ended && Math.abs(video.currentTime - t) > 0.25 && t < son) video.currentTime = t;
+        if (!video.ended && Math.abs(video.currentTime - kayma - t) > 0.25 && t < son) video.currentTime = t + kayma;
         if (kare) kare(Math.min(t, son));
         if (t >= son) ben.dur(true); else requestAnimationFrame(adim);
       };
@@ -199,7 +203,7 @@
     }
 
     function kapat() { bitti = true; dur(); mikKapat(akis); if (adres) URL.revokeObjectURL(adres); video.removeAttribute('src'); video.load(); if (ctx) ctx.close().catch(() => {}); }
-    return { ac, yukle, filmTak, sar, oynat, kaydet, efektle, cekici, dur, kapat };
+    return { ac, yukle, klipYukle, filmTak, sar, oynat, kaydet, efektle, cekici, dur, kapat };
   };
   window.Dublaj.EFEKT = EFEKT;
 })();
