@@ -1,6 +1,6 @@
 # Oyunluk — oyun sitesi
 
-Tarayıcıda, indirmeden oynanan oyunlar: **Ada Dedektifi** (ada temalı saklı nesne oyunu, 37 bölüm, 1450+ eşya), **Farkı Bul** (iki resim, 7 fark, 32 bölüm), **Sudoku** (135 bulmaca), **Düzenle** (19 bölüm) ve diğerleri.
+Tarayıcıda, indirmeden oynanan oyunlar: **Ada Dedektifi** (ada temalı saklı nesne oyunu, 87 bölüm, 3300+ eşya), **Farkı Bul** (iki resim, 7 fark, 82 bölüm), **Sudoku** (485 bulmaca), **Düzenle** (69 bölüm) ve diğerleri.
 
 Sade HTML + CSS + JavaScript. Derleme aracı, framework veya sunucu kodu yok.
 
@@ -44,6 +44,14 @@ Portal.register({
 ## Sonradan eklenen bölümler hemen oynansın
 Farkı Bul, Düzenle, Dedektif Defteri, Kim Nerede? ve Çengel'de bölüm kaydına `ac: true` yazılırsa o bölüm baştan açıktır. Yeni eklenen grubun ilk bölümüne koyun; sonrakiler sırayla açılır. Sudoku'da 13. bulmacalar aynı şekilde açıktır.
 
+## 50'lik ek paketler
+Her oyunun 50 ek bölümü ayrı dosyadadır; oyunun kendi dosyasıyla aynı listeye eklenir:
+- Ada Dedektifi `bolumler-50.js` (`kesif: true`, "🗺️ Büyük keşif" zinciri), Farkı Bul `sahneler-50.js` (satır satır metin: ad | fon | nesneler | emojiler), Düzenle `yeni50.js` (kutuyu kendisi yerleştirir), Çengel `levels-50.js`. Bunlar elle düzenlenir.
+- Kim Nerede? `levels-50.js`, Dedektif Defteri `cases-50.js` ve Böcek-Diva `levels-50.js` üretilmiş dosyalardır: konuları `tools/uret/*-konular.js` içinde değiştirip `node tools/uret/kn-uret.js`, `dd-uret.js` ya da `bd-uret.js` çalıştırın.
+- Böcek-Diva haritalarını oyunun kendi fiziğiyle baştan sona oynayan bot: `node tools/uret/bd-uret.js /tmp/bot.json && node tools/uret/bd-bot.js /tmp/bot.json` (depo 8123 portunda sunuluyor olmalı).
+- Denetimler: `node tools/check-puzzles.js`, `check-cengel.js`, `check-sudoku.js`, `check-duzenle.js`, `check-bocek-diva.js`, `ters-ses/denetle.js`.
+- Haritadaki küçük resimler `Portal.tembel(öğe, çiz, geçerliMi)` ile yalnızca ekrana yaklaşınca çizilir.
+
 ## Farkı Bul'a bölüm eklemek
 `games/farki-bul/game.js` içinde `SCENES` nesnesine sahneyi kuran bir fonksiyon (arka plan + nesne listesi) ve `LEVELS` dizisine bir kayıt (ad, zorluk, sahne, seed, en küçük fark boyutu, 3 yıldız süresi) ekleyin. 7 fark sahnedeki nesnelerden otomatik seçilir; `seed` değiştirmek farklı farklar üretir.
 
@@ -70,7 +78,7 @@ Farkı Bul, Düzenle, Dedektif Defteri, Kim Nerede? ve Çengel'de bölüm kaydı
 ## Ters Ses
 
 `games/ters-ses/`: ters çalan kelimeyi dinle, taklit et, taklidinin düzünden doğrusunu bul. `kelimeler.js` desteler, `ses.js` kayıt ve ters çevirme (tarayıcıda, kayıt hiçbir yere gitmez), `game.js` oyun.
-- Kelime eklemek: `kelimeler.js` içinde destenin `kolay`/`orta`/`zor` listesine yazın, `GEMINI_API_KEY=... python3 tools/ters-ses/seslendir.py` ile sesini üretin, `node tools/ters-ses/denetle.js` ile denetleyin. Ünlülerin yalnızca adları kullanılır, kendi sesleri değil.
+- Kelime eklemek: `kelimeler.js` içinde destenin `kolay`/`orta`/`zor` listesine yazın, `GEMINI_API_KEY=... python3 tools/ters-ses/seslendir.py` ile sesini üretin, `node tools/ters-ses/denetle.js --bekleyen` ile sesi tamamlanan desteleri oyuna açın, `node tools/ters-ses/denetle.js` ile denetleyin. Ünlülerin yalnızca adları kullanılır, kendi sesleri değil.
 - "Kendi kelimeni sor": aynı cihazda 2-8 kişi ya da `oda.js` ile çevrimiçi 2-12 kişi (6 harfli kod ya da `?oda=KOD#oyun-ters-ses` bağlantısı). Çevrimiçi mesajlar oda kodundan türetilen anahtarla şifrelenip herkese açık MQTT aktarıcılarından geçer; kuranın sayfası sunucudur ve odayı `depo.js` ile (IndexedDB, 1 gün) yedekler. İki mod var: "Sırayla" ve "Ofis Ortamı" (herkes 5 kelimeye kadar söyler, hepsi karışır, ard arda tahmin edilir). Artifact sayfasında çevrimiçi çalışmaz. Test için `window.TS_BROKERS` ve `window.TS_MQTT_URL` değiştirilebilir. Yazılan tahmin, soranın yazdığı kelimeyle `yakinlik()` ile karşılaştırılır; doğru 2, kimse bilemezse en yakın 1 puan.
 - Mikrofon yalnızca `https` ya da `localhost` adreslerinde açılır. Artifact sayfasında `capabilities: {microphone: {}}` gerekir.
 

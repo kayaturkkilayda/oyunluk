@@ -137,17 +137,22 @@
     }
 
     // ---------- menü ----------
+    let kaydir = null;
     function menu() {
       const d = T.DESTELER.find(x => x.id === kayit.deste) || T.DESTELER[0];
       goster(`
         <h2 class="ts-h">Kaseti ters çevir</h2>
         <p class="ts-lead">Ters çalan kelimeyi dinle, duyduğunu taklit et. Taklidin düz çalınca doğrusu ortaya çıkar.</p>
+        <p class="ts-sayi">${T.DESTELER.length} deste, listeyi kaydır</p>
         <div class="ts-decks" role="group" aria-label="Deste">${T.DESTELER.map(x => `<button type="button" class="ts-deck" data-d="${x.id}" aria-pressed="${x === d}"><i>${x.emoji}</i>${esc(x.ad)}</button>`).join('')}</div>
         <div class="ts-levels">${T.SEVIYELER.map(s => { const en = kayit.en[d.id + '.' + s] || 0; return `<button type="button" class="ts-level" data-s="${s}"><b>${SEV[s][0]}</b><small>${SEV[s][1]}</small>${yildizHTML(yildiz(en))}<small>${en ? `En iyi ${en}/${EN_COK}` : `${TUR} tur`}</small></button>`; }).join('')}</div>
         <div class="ts-donus"></div>
         <button type="button" class="ts-duo" id="ts-grup"><b>Kendi kelimeni sor</b><small>Arkadaşlarınla: çevrimiçi oda kurun ya da aynı telefonda oynayın</small></button>
         <p class="ts-note">Tek kişilik oyunda kayıtların yalnızca bu sayfada durur.</p>`, 'ts-menu');
-      el.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { kayit.deste = b.dataset.d; sakla(); menu(); $(`[data-d="${kayit.deste}"]`).focus(); }));
+      const kutu = $('.ts-decks'), acik = $('[aria-pressed="true"]'); // deste listesi kendi içinde kayar; seçili deste görünür kalsın
+      kutu.scrollTop = kaydir === null ? Math.max(0, acik.offsetTop - kutu.offsetTop - 60) : kaydir;
+      kutu.addEventListener('scroll', () => { kaydir = kutu.scrollTop; }, { passive: true });
+      el.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { kayit.deste = b.dataset.d; sakla(); menu(); $(`[data-d="${kayit.deste}"]`).focus({ preventScroll: true }); }));
       el.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { ses.ac(); basla(d, b.dataset.s); }));
       bagla('#ts-grup', () => odaGiris()); donusGoster();
     }

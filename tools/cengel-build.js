@@ -6,6 +6,7 @@
 const fs = require('fs'), path = require('path');
 const { analyze, generate } = require('./cengel-lib.js');
 require(path.join(__dirname, '../games/cengel/levels.js'));
+require(path.join(__dirname, '../games/cengel/levels-50.js'));
 const OUT = path.join(__dirname, '../games/cengel/layouts.js');
 let old = {};
 try { require(OUT); old = globalThis.CengelLayouts || {}; } catch (e) { /* ilk kez */ }
@@ -16,9 +17,10 @@ for (const L of globalThis.CengelData.LEVELS) {
   const sig = L.words.map(w => w[0]).join(' ');
   const prev = old[L.id];
   if (!all && prev && prev.sig === sig && !analyze(L.words, prev.at).errors.length) { out[L.id] = prev; continue; }
-  const opts = L.tut ? { maxW: 7, maxH: 7, tries: 3000 } : L.diff === 'kolay' ? { maxW: 10, maxH: 10 } : { maxW: 12, maxH: 13 };
+  // küçük ızgaradan başlar, sığmazsa büyütür
+  const boy = L.tut ? [{ maxW: 7, maxH: 7, tries: 3000 }] : [...(L.diff === 'kolay' ? [{ maxW: 10, maxH: 10 }, { maxW: 11, maxH: 12 }] : []), { maxW: 12, maxH: 13 }, { maxW: 13, maxH: 14 }];
   let at = null;
-  for (let s = 1; s <= 20 && !at; s++) at = generate(L.words, { seed: s * 7919 + L.id.length, ...opts });
+  for (const o of boy) for (let s = 1; s <= 3 && !at; s++) at = generate(L.words, { seed: s * 7919 + L.id.length, tries: 100, ...o });
   if (!at) { console.log('✗ ' + L.id + ': yerleştirilemedi'); fail++; continue; }
   const a = analyze(L.words, at);
   if (a.errors.length) { console.log('✗ ' + L.id, a.errors); fail++; continue; }

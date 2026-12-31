@@ -1,6 +1,7 @@
 // Hamam Böceği ile Diva haritalarını denetler: satır uzunlukları, karakterler, başlangıç/çıkış, tetikleyici-kapı eşleşmeleri.
 global.window = {};
 require('../games/bocek-diva/levels.js');
+require('../games/bocek-diva/levels-50.js');
 const { LEVELS, W, H } = window.BocekDivaData;
 let bad = 0;
 const err = (L, m) => { bad++; console.log(`✗ ${L.id}: ${m}`); };

@@ -6,6 +6,7 @@
 const path = require('path');
 const { analyze } = require('./cengel-lib.js');
 require(path.join(__dirname, '../games/cengel/levels.js'));
+require(path.join(__dirname, '../games/cengel/levels-50.js'));
 require(path.join(__dirname, '../games/cengel/layouts.js'));
 const { LEVELS, DIFFS } = globalThis.CengelData, LAY = globalThis.CengelLayouts;
 let fail = 0;
