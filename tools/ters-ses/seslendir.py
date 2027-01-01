@@ -8,7 +8,7 @@ import numpy as np
 
 KEY = os.environ['GEMINI_API_KEY']
 MODELS = os.environ.get('MODEL', '').split() or ['gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']
-STT = 'gemini-3.5-flash-lite'
+STT = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash']  # biri dolunca sıradaki
 RATE, BATCH = 24000, int(os.environ.get('GRUP', 12))
 LIMIT = int(sys.argv[1]) if len(sys.argv) > 1 else 99
 
@@ -51,6 +51,11 @@ def split(x, n):
         if f == 0: break
     return en[1]
 
+def kirp(x):
+    """Baştaki ve sondaki nefesi / hışırtıyı at."""
+    w = RATE // 100; e = np.sqrt((x[:len(x) // w * w].reshape(-1, w).astype(float) ** 2).mean(1)); on = np.flatnonzero(e > e.max() * .04)
+    return x[max(0, on[0] - 6) * w:(on[-1] + 12) * w]
+
 def mp3(x, out=None):
     p = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-',
                         '-ar', str(RATE), '-b:a', '56k', '-f', 'mp3', out or '-'], input=x.tobytes(), capture_output=True, check=True)
@@ -71,25 +76,33 @@ def hear(segs, grup=8):
 def hear_one(segs):
     parts = [{'text': f'{len(segs)} kısa Türkçe ses kaydı var. Her birinde duyduğunu sırayla yaz. Yalnızca JSON metin dizisi döndür.'}]
     parts += [{'inlineData': {'mimeType': 'audio/mp3', 'data': base64.b64encode(mp3(s)).decode()}} for s in segs]
-    for a in range(4):
-        try: return json.loads(post(STT, {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json'}})['text'])
-        except Exception as e: print('   döküm', repr(e)[:120], flush=True); time.sleep(20)
+    for a in range(6):
+        try: return json.loads(post(STT[0], {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json'}})['text'])
+        except Exception as e:
+            print('   döküm', STT[0], repr(e)[:80], re.sub(r'\s+', ' ', e.read().decode(errors='ignore'))[-420:] if isinstance(e, urllib.error.HTTPError) else '', flush=True); STT.append(STT.pop(0)); time.sleep(3 if a < 2 else 20)
     return None
 
+def oku(f): return np.frombuffer(open(f, 'rb').read()[44 if open(f, 'rb').read(4) == b'RIFF' else 0:][:os.path.getsize(f) // 2 * 2 - 44], '<i2')
+
 todo = json.loads(subprocess.check_output(['node', os.path.join(os.path.dirname(__file__), 'denetle.js'), '--eksik']))
-for i in range(0, min(len(todo), LIMIT * BATCH), BATCH):
-    chunk = todo[i:i + BATCH]
+if os.environ.get('ESKI'): isler = [(todo, oku(f)) for f in os.environ['ESKI'].split()]  # HAM ile saklanan kayıtları yeni istek harcamadan yeniden böl
+else: isler = [(todo[i:i + BATCH], None) for i in range(0, min(len(todo), LIMIT * BATCH), BATCH)]
+for chunk, x in isler:
     # model bazen yönergeyi de okuyor: başa boş bir kelime konur, parçalar dökümle eşleştirilir
-    segs = split(speak(['Başlıyoruz'] + [w for w, _ in chunk]), len(chunk) + 1)
-    if len(segs) < len(chunk) // 2: print('sessizlikler bulunamadı:', chunk[0][0], '…', flush=True); continue
+    segs = split(speak(['Başlıyoruz'] + [w for w, _ in chunk]) if x is None else x, (BATCH if x is not None else len(chunk)) + 1)
+    if x is None and len(segs) < len(chunk) // 2: print('sessizlikler bulunamadı:', chunk[0][0], '…', flush=True); continue
     got, bas = hear(segs), 0
     for word, path in chunk:
         # sırayı bozmadan en çok benzeyen parçayı bul
-        puan = [(difflib.SequenceMatcher(None, norm(word), norm(str(g))).ratio(), -j) for j, g in enumerate(got) if j >= bas]
+        puan = [(difflib.SequenceMatcher(None, norm(word), norm(str(g))).ratio(), -j) for j, g in enumerate(got) if j >= bas or x is not None]
         r, j = max(puan, default=(0, 0)); j = -j
-        if r < .75: print(f'  ATLANDI {word!r}', flush=True); continue
-        bas, seg = j + 1, segs[j]
+        if r < (.75 if x is None else .97):
+            if x is None: print(f'  ATLANDI {word!r}', flush=True)
+            continue
+        bas, seg = j + 1, kirp(segs[j])
         if not .25 < len(seg) / RATE < 3.2: print(f'  ATLANDI {word!r}: {len(seg) / RATE:.1f}s', flush=True); continue
-        x = seg.astype(float); x *= min(26000 / np.abs(x).max(), 3500 / np.sqrt((x ** 2).mean()))
-        mp3(x.astype('<i2'), path)
+        e = np.abs(seg[:len(seg) // 240 * 240].astype(float)).reshape(-1, 240).max(1)
+        if np.diff(np.flatnonzero(e > e.max() * .06)).max(initial=0) > 28: print(f'  ATLANDI {word!r}: içinde boşluk var', flush=True); continue
+        y = seg.astype(float); y *= min(26000 / np.abs(y).max(), 3500 / np.sqrt((y ** 2).mean()))
+        mp3(y.astype('<i2'), path)
         print(f'  {word} ({len(seg) / RATE:.1f}s) duyulan: {got[j]}', flush=True)
