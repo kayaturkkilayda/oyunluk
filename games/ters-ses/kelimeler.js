@@ -101,7 +101,7 @@
     return { id, ad, emoji, kolay, orta, zor };
   }));
   /* Sesi henüz üretilmemiş desteler oyunda görünmez: denetle.js --bekleyen bu listeyi yeniler. */
-  const BEKLEYEN = ['cocuk', 'masa', 'vucut', 'renk', 'konser', 'tur', 'masal', 'efsane', 'korsan', 'kale', 'suc', 'plaj', 'kamp', 'tatil', 'ulke', 'gezi', 'dogumgunu', 'bayram', 'mizah', 'deyim', 'tekerleme'];
+  const BEKLEYEN = [];
   const HEPSI = DESTELER.slice();
   DESTELER.splice(0, DESTELER.length, ...DESTELER.filter(d => !BEKLEYEN.includes(d.id)));
   const TR = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
